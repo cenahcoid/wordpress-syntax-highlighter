@@ -49,7 +49,8 @@ class Aphph_Admin_Editor
 	{
 		if ($screen->id == 'edit-comments')
 		{
-			$this->add_modal_dialog();
+			// Print inside the page, not at current_screen time (that is before any HTML is sent)
+			add_action( 'admin_footer', array($this, 'add_modal_dialog') );
 		}
 	}
 	
@@ -73,7 +74,7 @@ class Aphph_Admin_Editor
 		<div class="aphph-editor-wrap" id="aphph-editor-wrap">
 			<div class="aphph-editor-title" id="aphph-editor-title">
 				APH Prism Highlighter
-				<button type="button" class="aphph-editor-closebtn">
+				<button type="button" class="aphph-editor-closebtn"></button>
 			</div>
 			<div class="aphph-editor-body" id="aphph-editor-body">
 				<div class="aphph-inline-options aphph-clearfix">
@@ -152,7 +153,7 @@ class Aphph_Admin_Editor
 		wp_enqueue_style('aphph-code-editor', APHPH_PLUGIN_URL . '/css/aphph-code-editor.css');
 		wp_enqueue_style('aphph-icomoon', APHPH_PLUGIN_URL . '/css/icomoon/style.css');
 		wp_enqueue_script('aphph-taboverride', APHPH_PLUGIN_URL . '/js/taboverride/taboverride.min.js');
-		wp_enqueue_script('aphph-admin-editor', APHPH_PLUGIN_URL . '/js/aphph-admin-editor.js', 'jquery', '');
+		wp_enqueue_script('aphph-admin-editor', APHPH_PLUGIN_URL . '/js/aphph-admin-editor.js', array('jquery', 'quicktags', 'aphph-taboverride'), APHPH_PLUGIN_VERSION, true);
 	}
 	
 	// Add editor to admin comment

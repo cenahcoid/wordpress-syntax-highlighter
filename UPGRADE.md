@@ -1,6 +1,6 @@
 # Upgrade plan: WordPress 7.2 support
 
-Status: **audit complete; §2 (PHP 8 fatals) and §3 (security) fixed, everything else still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
+Status: **audit complete; §2 (PHP 8 fatals) and §3 (security) and §6 (plain-text editor) fixed in code, everything else still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
 
 Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, front-end highlighting. Out of scope: block editor.
 
@@ -33,7 +33,7 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] `APHPH_PLUGIN_PATH/URL` built from `WP_PLUGIN_DIR` + hard-coded folder name → use `plugin_dir_path(__FILE__)` / `plugin_dir_url(__FILE__)` (breaks if the folder is renamed or the plugin is a symlink/mu-plugin).
 - [ ] `register_activation_hook` is registered inside a class constructed only when `is_admin()` and with a computed path → register from the main file with `__FILE__`.
 - [ ] Front-end class is only instantiated when `!is_admin()`; REST/AJAX/feeds are skipped. Decide whether feeds/REST content should be highlighted.
-- [ ] `wp_enqueue_script('aphph-admin-editor', ..., 'jquery', '')` → deps must be an array `array('jquery','quicktags')`, real version, and `true` for footer if needed. Remove `?rand=time()` cache busting (defeats caching, use the plugin version).
+- [x] `aphph-admin-editor` enqueue fixed (array deps, version, footer). Still open: remove `?rand=time()` cache busting in `aphph-admin.php` (defeats caching, use the plugin version) and give other scripts proper array deps.
 - [ ] `wp_enqueue_script` for the compiled front-end build has no version; use the build token.
 - [ ] Hooks: `updated_option` fires `build_files` on *any* option update on the site (rebuilds constantly); restrict to `option_name === APHPH_OPTION`. 
 - [ ] `content_save_pre` callback is registered with 2 accepted args but takes 1; fine, but note `content_save_pre` expects slashed data.
@@ -51,14 +51,19 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] `taboverride` is vendored (MIT/BSD); verify license text and version.
 - [ ] Generated build lives in `uploads/aphph/` and is deleted/rebuilt wholesale; ensure it survives object-cache/CDN setups and that the token changes when options change.
 
-## 6. Plain-text editor specifics
-- [ ] Verify the "APH Prism" quicktag registers on the classic editor Text tab in 7.2 and in the Classic Editor plugin context.
-- [ ] Fix selector typos in `js/aphph-admin-editor.js`: the reset block uses `#aphsh-…` ids (from the APH Syntax Highlighter plugin) instead of `#aphph-…`, so reset never works.
-- [ ] `$('#aphph-submit').click(...)` is bound inside the button callback, so each open stacks another handler and inserts code multiple times. Bind once, or `.off('click')` first.
-- [ ] Insertion replaces `textarea.val()` directly; prefer `QTags.insertContent()` / `selectionStart` APIs to keep undo history and trigger `input` events (autosave).
-- [ ] Remove or isolate the TinyMCE-only code (`js/aphph-tinymce.js`, `css/aphph-tinymce*.css`, `mce_*` filters) if Visual mode is unsupported. Decide: delete vs. keep behind a flag.
-- [ ] Escape: dialog encodes `<`, `>`, `&` by DOM `.text().html()`; confirm quotes survive `wp_kses` for users without `unfiltered_html`.
-- [ ] Unclosed `<button type="button" class="aphph-editor-closebtn">` in `add_modal_dialog()`.
+## 6. Plain-text editor specifics: code DONE, needs a real-site check
+Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection replace, escaping, options, default language, empty code, reopening the dialog 3 times inserts once); **not yet tested in a real WordPress admin**.
+- [x] Fixed the `#aphsh-…` id typos; the dialog now resets correctly each time it opens, and re-selects the configured default language.
+- [x] Fixed stacked click handlers: the shared Insert button is now rebound with `.off('click').on('click')` each time the dialog opens (the TinyMCE script uses the same `unbind('click')` pattern, so whichever editor opened the dialog owns the button).
+- [x] Insertion uses `setRangeText` on the textarea (selection is replaced, cursor ends after the block) and fires native `input` + `change` events so autosave / dirty-check notice it. Trade-off: the browser's Ctrl+Z history for the textarea does not include the insertion.
+- [x] Removed implicit globals and the dead `html-script` / `title` fields; the `class:` and `mark:` values have whitespace stripped (a space would split the token), `start:` only emitted when line numbers are forced on; empty code is ignored instead of inserting an empty block.
+- [x] Guards: script does nothing if `QTags` or the dialog markup is missing.
+- [x] Unclosed `<button class="aphph-editor-closebtn">` closed.
+- [x] Dialog on the admin comments screen was echoed on `current_screen` (before any HTML was sent); now printed on `admin_footer`.
+- [x] Editor script is enqueued with `array('jquery','quicktags','aphph-taboverride')`, the plugin version, and in the footer (also ticks that part of §4).
+- [ ] Verify in WP 7.2: the "APH Prism" button appears on the Text tab (post/page and Classic Editor), and on the admin Comments reply/edit quicktags.
+- [ ] Verify: authors without `unfiltered_html` keep `class="lang:…"` on save (kses may strip it; if so, a filter on `wp_kses_allowed_html` for `pre` is needed).
+- [ ] Decision for you: delete the TinyMCE-only code (`js/aphph-tinymce.js`, `css/aphph-tinymce*.css`, `mce_*` filters in `aphph-admin-editor.php`) or keep it. It is currently untouched.
 
 ## 7. Test matrix (do before claiming 7.2 support)
 1. Fresh install on WP 7.2 with `WP_DEBUG`, `WP_DEBUG_LOG`, `SCRIPT_DEBUG` on, PHP 8.x. No notices/deprecations.
@@ -71,6 +76,6 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 8. `php -l` on all files; run PHPCS with `WordPress` + `PHPCompatibilityWP` rulesets; Plugin Check plugin.
 
 ## Suggested order
-1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. Section 6 (editor bugs), 4. Section 4/5, 5. metadata + tests.
+1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. Section 4/5, 5. metadata + tests.
 
 Do these as small commits, one section per commit.
