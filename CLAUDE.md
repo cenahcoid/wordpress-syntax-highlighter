@@ -1,12 +1,12 @@
 # CLAUDE.md
 
-WordPress plugin **APH Prism Highlighter** (v1.2, 2017). Goal: support **WordPress 7.2** for a **classic theme using the plain-text post editor** (Quicktags). Not Gutenberg, not Code block, TinyMCE Visual is legacy.
+WordPress plugin **APH Prism Highlighter** (v1.2, 2017). Goal: support **WordPress 7.2** for a **classic theme using the plain-text post editor** (Quicktags). Not Gutenberg, not Code block. TinyMCE Visual-mode support was removed on purpose; do not re-add it.
 
 Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order. WordPress 7.2 specifics (min PHP, API changes) were not verified, check official release notes instead of assuming.
 
 ## Architecture
 - `aph-prism-highlighter.php`: admin → loads notices/build/admin/editor classes; front → `Aphph_Front`.
-- `Aphph_Admin` (settings page, defaults `$data_options`, `check_update`), `Aphph_Admin_Editor` (Quicktags dialog markup + enqueue; legacy TinyMCE button), `Aphph_Build` (concatenates selected `includes/prism/components/prism-<lang>.min.js` + plugins + theme CSS into `wp-content/uploads/aphph/aphph-prism-<token>.{js,css}`), `Aphph_Front` (regex-finds `<pre class="lang:...">` in post/comments, enqueues build, rewrites to `<pre class="aphph-container ..."><code class="language-x">`).
+- `Aphph_Admin` (settings page, defaults `$data_options`, `check_update`), `Aphph_Admin_Editor` (Quicktags dialog markup + enqueue), `Aphph_Build` (concatenates selected `includes/prism/components/prism-<lang>.min.js` + plugins + theme CSS into `wp-content/uploads/aphph/aphph-prism-<token>.{js,css}`), `Aphph_Front` (regex-finds `<pre class="lang:...">` in post/comments, enqueues build, rewrites to `<pre class="aphph-container ..."><code class="language-x">`).
 - Options: `aphph_options` (incl. `token`, `lang-used`, `theme`, `gutter`…), `aphph_phdata` (language/theme lists), `aphph_plugin_version`, `aphph_notice`.
 - Authoring syntax stored in post content: `<pre class="lang:php mark:1,3-4 gutter:true start:5 class:foo">escaped code</pre>`. **Do not change this format**, existing posts and APH/Crayon compatibility depend on it.
 
@@ -24,7 +24,6 @@ Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order
 No test suite exists. Use `php -l <file>`, PHPCS (`WordPress`, `PHPCompatibilityWP`), and manual test in a WP 7.2 site with `WP_DEBUG` on (matrix in UPGRADE.md §7). Say so explicitly if you could not run them.
 
 ## Known gotchas
-- The front end only highlights `is_single()` views.
-- `updated_option` hook currently triggers rebuild on every option update site-wide.
+- The front end highlights `is_singular()` views only (posts, pages, CPTs), not archives/home.
 - Several vendored `*.min.js` Prism plugin files are empty (0 bytes).
 - Instruction files for other assistants: `.clinerules/`, `.github/copilot-instructions.md`, keep them consistent with this file.

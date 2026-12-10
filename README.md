@@ -11,7 +11,7 @@ Prism.js syntax highlighting for WordPress, built for **classic themes that use 
 | Classic theme + plain-text editor (Classic Editor plugin / block editor disabled, Visual mode off) | **Yes. This is the primary target.** |
 | Quicktags toolbar button ("APH Prism") on post/page and admin comment screens | **Yes** |
 | Gutenberg block editor / Code block | No. Not a goal. |
-| TinyMCE Visual mode | Legacy code is kept but is not the focus and is not tested for 7.2 |
+| TinyMCE Visual mode | Removed. The Visual-mode button and its scripts/styles were deleted; Visual mode is not supported |
 
 ## Features
 
@@ -54,7 +54,7 @@ aph-prism-highlighter.php   bootstrap (admin vs. front)
 uninstall.php               removes options + uploads/aphph
 includes/aphph-config.php   constants (option names, paths)
 includes/aphph-admin.php    settings page, defaults, update check
-includes/aphph-admin-editor.php  Quicktags dialog + (legacy) TinyMCE button
+includes/aphph-admin-editor.php  Quicktags dialog
 includes/aphph-build.php    concatenates chosen Prism files into uploads/aphph
 includes/aphph-front.php    detects <pre class="lang:..">, enqueues build, rewrites markup
 includes/prism/             vendored Prism (old version, see UPGRADE.md)

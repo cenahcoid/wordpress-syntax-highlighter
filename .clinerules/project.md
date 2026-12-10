@@ -1,6 +1,6 @@
 # Cline rules: APH Prism Highlighter
 
-Goal: make this legacy (2017) WordPress plugin work on **WordPress 7.2** for a **classic theme with the plain-text post editor** (Quicktags). Block editor is out of scope; TinyMCE Visual is legacy.
+Goal: make this legacy (2017) WordPress plugin work on **WordPress 7.2** for a **classic theme with the plain-text post editor** (Quicktags). Block editor is out of scope; TinyMCE Visual support was removed on purpose (do not re-add).
 
 Start by reading `UPGRADE.md` (audit, checklist, order) and `CLAUDE.md` (architecture and rules). Do not assume WP 7.2 details; verify against official release notes.
 

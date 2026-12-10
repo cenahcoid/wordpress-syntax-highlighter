@@ -7,7 +7,7 @@ class Aphph_Front
 {
 	private $options;
 	private $regex;
-	private $match_post;
+	private $match_post = false;
 	private $match_comment = false;
 	
 	public function __construct()
@@ -21,7 +21,7 @@ class Aphph_Front
 			example: <pre class = " lang:  or <pre class="lang: or <pre 
 																		class = "lang: 
 		 */
-		$this->options = get_option(APHPH_OPTION);
+		$this->options = get_option(APHPH_OPTION, array());
 		$this->regex = "/(<pre\s[^>]*class\s*=\s*[\"\']lang\s*:[^>]*>)(.*)(<\s*\/pre\s*>)/isU";
 		add_action( 'wp_enqueue_scripts', array($this, 'load_scripts') );
 		add_filter( 'the_content', array($this, 'filter_content'), 10, 1 );		
@@ -30,67 +30,49 @@ class Aphph_Front
 	
 	public function load_scripts()
 	{
-		// If not post or page, we cannot check this earlier
-		if (!is_single())
+		// Posts, pages and custom post types. We cannot check this earlier than wp_enqueue_scripts
+		if (!is_singular() || empty($this->options['token']))
+			return;
+		
+		$post = get_queried_object();
+		if (!($post instanceof WP_Post))
 			return;
 		
 		/**
 			Only load javascript and css file when needed,
 			we check it in the post and comment content
 		*/
-		
-		global $post;
-		preg_match_all($this->regex, $post->post_content, $match_post);
-		if ($match_post[0])
-		{
-			$this->match_post = $match_post;
-		}
+		$this->match_post = (bool) preg_match($this->regex, $post->post_content);
 
 		if ($post->comment_count)
 		{
 			$comments = get_comments( array('post_id' => $post->ID, 'status' => 'approve') );
-			if ($comments)
+			foreach ($comments as $comment)
 			{
-				foreach ($comments as $comment)
+				if (preg_match($this->regex, $comment->comment_content))
 				{
-					preg_match_all($this->regex, $comment->comment_content, $match_comment);
-					if ($match_comment[0])
-					{
-						$this->match_comment = true;
-						break;
-					}
+					$this->match_comment = true;
+					break;
 				}
 			}
 		}
-	
+		
 		if ($this->match_post || $this->match_comment)
 		{
-			// New version
+			$token = absint($this->options['token']);
 			$upload_dir = wp_upload_dir();
-			$path = $upload_dir['basedir'] . APHPH_DS . 'aphph';
-			
-			$css_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.css';
-			$js_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.js';
+			$css_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . $token . '.css';
+			$js_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . $token . '.js';
 			
 			if (!file_exists($css_path) || !file_exists($js_path))
 			{
-				require_once 'aphph-build.php';
+				require_once __DIR__ . '/aphph-build.php';
 				$obj = new Aphph_Build;
 				$obj->build_files();
 			}
 			
-			// $css_path = APHPH_PLUGIN_PATH . '/css/prism/aphph-prism-' . $this->options['token'] . '.css';
-			// $js_path = APHPH_PLUGIN_PATH . '/js/prism/aphph-prism-' . $this->options['token'] . '.js';
-
-			// if (!file_exists($css_path) || !file_exists($js_path))
-			// {
-				// require_once 'aphph-admin.php';
-				// $obj = new Aphph_Admin();
-				// $obj->build_files();
-			// }
-			
-			wp_enqueue_script( 'aphsh-prism-js',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.js' );
-			wp_enqueue_style( 'aphsh-prism-css',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.css' );
+			wp_enqueue_script( 'aphph-prism-js', $upload_dir['baseurl'] . '/aphph/aphph-prism-' . $token . '.js', array(), $token, true );
+			wp_enqueue_style( 'aphph-prism-css', $upload_dir['baseurl'] . '/aphph/aphph-prism-' . $token . '.css', array(), $token );
 		}
 	}
 	
@@ -110,13 +92,10 @@ class Aphph_Front
 	
 	public function filter_content($content)
 	{
-		// If not post or page, we cannot check this earlier
-		if (is_single())
+		// Match on the content we are given, not on the main post, so other loops on the page are handled correctly
+		if (is_singular() && preg_match_all($this->regex, $content, $matches) && $matches[0])
 		{
-			if ($this->match_post)
-			{		
-				return $this->alter_content($content, $this->match_post);
-			}
+			return $this->alter_content($content, $matches);
 		}
 		return $content;
 	}

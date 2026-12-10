@@ -1,6 +1,6 @@
 # Upgrade plan: WordPress 7.2 support
 
-Status: **audit complete; §2 (PHP 8 fatals) and §3 (security) and §6 (plain-text editor) fixed in code, everything else still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
+Status: **audit complete; §2 (PHP 8 fatals) and §3 (security), §4 (API) and §6 (plain-text editor) fixed in code; §1 metadata, §5 Prism refresh, i18n and real-site testing still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
 
 Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, front-end highlighting. Out of scope: block editor.
 
@@ -29,21 +29,20 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] **Still to verify in a real site:** the front-end rewrite keeps every other attribute of the original `<pre>` tag untouched (by design). Confirm that comments from low-privilege users are stripped by WordPress's `wp_kses` (including the `class` attribute, which would mean commenters can't trigger highlighting at all) so no `on*` attributes can arrive. If that doesn't hold, rebuild the `<pre>` tag from a whitelist instead of reusing the original.
 - Known remaining: `add-css-value` is only tag-stripped, not CSS-parsed; it is written to a public `.css` file by an administrator (`manage_options`), which is acceptable but worth documenting.
 
-## 4. WordPress API modernisation
-- [ ] `APHPH_PLUGIN_PATH/URL` built from `WP_PLUGIN_DIR` + hard-coded folder name → use `plugin_dir_path(__FILE__)` / `plugin_dir_url(__FILE__)` (breaks if the folder is renamed or the plugin is a symlink/mu-plugin).
-- [ ] `register_activation_hook` is registered inside a class constructed only when `is_admin()` and with a computed path → register from the main file with `__FILE__`.
-- [ ] Front-end class is only instantiated when `!is_admin()`; REST/AJAX/feeds are skipped. Decide whether feeds/REST content should be highlighted.
-- [x] `aphph-admin-editor` enqueue fixed (array deps, version, footer). Still open: remove `?rand=time()` cache busting in `aphph-admin.php` (defeats caching, use the plugin version) and give other scripts proper array deps.
-- [ ] `wp_enqueue_script` for the compiled front-end build has no version; use the build token.
-- [ ] Hooks: `updated_option` fires `build_files` on *any* option update on the site (rebuilds constantly); restrict to `option_name === APHPH_OPTION`. 
-- [ ] `content_save_pre` callback is registered with 2 accepted args but takes 1; fine, but note `content_save_pre` expects slashed data.
-- [ ] `edit_form_after_title` for the modal is fine for classic post screens; verify it still fires on 7.2 and that `QTags` is loaded (`wp_enqueue_script('quicktags')` dependency).
-- [ ] `plugin_action_links` filter: use `plugin_action_links_{$basename}` and `admin_url()`; the link points to `admin.php?page=` but the page is registered under Settings (`options-general.php?page=`).
-- [ ] Settings page: replace `<h2>` heading with `<h1>`, use the Settings API (`add_settings_section/field`) and `$wp_settings_errors`.
-- [ ] Internationalisation: wrap strings in `__()`/`esc_html__()`; add `Text Domain`; load with `load_plugin_textdomain` (not needed for wordpress.org ≥4.6, still needed for self-hosting).
-- [ ] Multisite: options are per-site; `uninstall.php` only cleans the current blog.
-- [ ] Scoping: `is_single()` only → pages (`is_singular()`), custom post types, and archive/home views with full content are not highlighted. Decide intended behavior.
-- [ ] Loads `get_comments()` for every single view just to detect code; cache or check `$post->comment_count` lazily.
+## 4. WordPress API modernisation: mostly DONE (stub-tested on PHP 8.4, including activation with a renamed plugin folder; not yet run inside WordPress)
+- [x] Paths/URLs: `APHPH_PLUGIN_PATH/URL/BASENAME` now come from `plugin_dir_path/url` and `plugin_basename` of the real plugin file, so a renamed folder, symlink or different `WP_PLUGIN_DIR` works. `APHPH_PLUGIN_DIR_NAME` is now only the settings-page slug.
+- [x] Activation hook registered in the main plugin file (`aphph_activate_plugin`), not inside a class built with a guessed path. First activation now writes a fresh `token`, a `default-lang`, and builds the files immediately (the old `add_action('wp_head', …)` inside the activation request never ran).
+- [x] `updated_option` (every option on the site) → `update_option_aphph_options`: rebuild only when our own option changes.
+- [x] `plugin_action_links_{basename}` + `admin_url('options-general.php?page=…')`: the Settings link pointed at `admin.php?page=` which does not exist for a page registered under Settings.
+- [x] Enqueues: no `?rand=time()` (it defeated caching), array dependencies, plugin version everywhere; front-end build gets its token as version and loads in the footer; handles renamed from `aphsh-prism-*` (collision risk with the APH Syntax Highlighter plugin) to `aphph-prism-*`.
+- [x] `register_setting` uses the array form (`sanitize_callback`); settings page title is a single `<h1>` (WordPress places notices after it; the hidden `<h2>` hack is gone).
+- [x] Front end now uses `is_singular()` (posts **and pages** and CPTs; previously `is_single()` excluded pages although the docs promise them), matches `<pre>` blocks in the content it is actually given instead of the main post's, does not crash when `$post`/options are missing, runs the comment query once.
+- [x] Multisite: `uninstall.php` removes options and build files for every site.
+- [ ] Internationalisation: wrap strings in `__()`/`esc_html__()`, add `Text Domain`, `load_plugin_textdomain`. Not started (large mechanical change to the settings HTML).
+- [ ] Settings page still uses a hand-written form + one sanitize callback instead of `add_settings_section/field`. Works on current WordPress; refactor only if desired.
+- [ ] Decide: highlight in feeds / REST / archive views with full content (currently singular views only).
+- [ ] Network activation on multisite only initialises the site it is run from; other sites self-initialise on first admin load via `check_update`, but default options are not created for them (front end then sees no token and does nothing). Verify.
+- [ ] Verify `edit_form_after_title` still prints the dialog on the WP 7.2 classic post screen.
 
 ## 5. Front-end asset and Prism
 - [ ] Vendored Prism is an old 1.x snapshot with several `*.min.js` files that are **0 bytes** (e.g. `plugins/toolbar`, `unescaped-markup`, `wpd`). Replace with a current Prism 1.x release (or switch to its autoloader) and regenerate `components.js`, `components-list.txt`, `themes-list.txt` via `generate_*.php`. Note newer Prism renamed/removed some languages (`jade`→`pug`, `bro`→`zeek`, etc.); keep a migration map so stored `lang-used` options don't break.
@@ -63,7 +62,7 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 - [x] Editor script is enqueued with `array('jquery','quicktags','aphph-taboverride')`, the plugin version, and in the footer (also ticks that part of §4).
 - [ ] Verify in WP 7.2: the "APH Prism" button appears on the Text tab (post/page and Classic Editor), and on the admin Comments reply/edit quicktags.
 - [ ] Verify: authors without `unfiltered_html` keep `class="lang:…"` on save (kses may strip it; if so, a filter on `wp_kses_allowed_html` for `pre` is needed).
-- [ ] Decision for you: delete the TinyMCE-only code (`js/aphph-tinymce.js`, `css/aphph-tinymce*.css`, `mce_*` filters in `aphph-admin-editor.php`) or keep it. It is currently untouched.
+- [x] TinyMCE-only code deleted (decision: delete): `js/aphph-tinymce.js`, `css/aphph-tinymce.css`, `css/aphph-tinymce-editor.css`, `js/img/aphph-button.png`, the `mce_*` filters, `aphph_button/add_buttons/register_buttons`, `aphph_tinymce_editor_css`, and the `content_save_pre` `clean_tag` filter (it only removed a class the TinyMCE script added). Also removed the bare `pre { … !important }` rule from `css/aphph-code-editor.css`, which restyled every `<pre>` on the post-editor and comments admin screens.
 
 ## 7. Test matrix (do before claiming 7.2 support)
 1. Fresh install on WP 7.2 with `WP_DEBUG`, `WP_DEBUG_LOG`, `SCRIPT_DEBUG` on, PHP 8.x. No notices/deprecations.
@@ -76,6 +75,6 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 8. `php -l` on all files; run PHPCS with `WordPress` + `PHPCompatibilityWP` rulesets; Plugin Check plugin.
 
 ## Suggested order
-1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. Section 4/5, 5. metadata + tests.
+1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. ~~Section 4~~ done (except i18n), 5. Section 5 (Prism refresh), 6. metadata + tests.
 
 Do these as small commits, one section per commit.

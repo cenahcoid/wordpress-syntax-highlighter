@@ -13,6 +13,19 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once __DIR__ . '/includes/aphph-config.php';
 
+/**
+ * Activation hook lives in the main file so it works whatever the plugin folder is called.
+ */
+function aphph_activate_plugin()
+{
+	require_once __DIR__ . '/includes/aphph-admin-notices.php';
+	require_once __DIR__ . '/includes/aphph-build.php';
+	require_once __DIR__ . '/includes/aphph-admin.php';
+	$admin = new Aphph_Admin();
+	$admin->activate_plugin();
+}
+register_activation_hook( __FILE__, 'aphph_activate_plugin' );
+
 if (is_admin())
 {
 	/* Show admin plugin page options */

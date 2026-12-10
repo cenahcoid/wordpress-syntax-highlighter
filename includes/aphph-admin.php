@@ -168,6 +168,7 @@ class Aphph_Admin
 									'show-lang' => 0,
 									'show-hidden-char' => 0,
 									'class' => '',
+									'default-lang' => 'php',
 									'token' => '1470914799'
 								);
 	
@@ -181,13 +182,12 @@ class Aphph_Admin
 		$this->options = get_option( APHPH_OPTION, array() );
 		$this->options_phdata = get_option( APHPH_OPTION_PHDATA, array() );
 				
-		register_activation_hook ( APHPH_PLUGIN_PATH . APHPH_DS . APHPH_PLUGIN_FILE_NAME, array($this, 'activate_plugin') );
-		
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ) );
-		add_filter( 'plugin_action_links', array($this, 'action_link'), 10, 5);
+		add_filter( 'plugin_action_links_' . APHPH_PLUGIN_BASENAME, array($this, 'action_link') );
 		add_action( 'admin_enqueue_scripts', array($this, 'register_scripts') );
-		add_action( 'updated_option', array($this, 'build_files'), 10, 3); 
+		// Rebuild only when our own option changes, not on every option update of the site
+		add_action( 'update_option_' . APHPH_OPTION, array($this, 'build_files') );
 		add_action( 'plugins_loaded', array($this, 'check_update') );
 		
 		// AJAX
@@ -222,7 +222,7 @@ class Aphph_Admin
 		register_setting(
             'aphph_option_group', // Option group
             APHPH_OPTION,
-			array ($this, 'submit_validation')
+			array('sanitize_callback' => array($this, 'submit_validation'))
         );
 	}
 	
@@ -230,10 +230,14 @@ class Aphph_Admin
 	{
 		if (!$this->options) 
 		{
-			update_option(APHPH_OPTION, $this->data_options);
+			// The token names the compiled files: use a fresh one
+			$options = $this->data_options;
+			$options['token'] = time();
+			update_option(APHPH_OPTION, $options);
 			update_option(APHPH_OPTION_VERSION, APHPH_PLUGIN_VERSION);
 			update_option(APHPH_OPTION_PHDATA, $this->default_param);
-			add_action('wp_head', array($this, 'build_files'));
+			$this->options = $options;
+			$this->build_files();
 		}	
 	}
 	
@@ -256,41 +260,31 @@ class Aphph_Admin
 	{
 		if ($hook == 'settings_page_'.APHPH_PLUGIN_DIR_NAME)
 		{
-			wp_enqueue_style('aphph-style', APHPH_PLUGIN_URL . '/css/aphph-admin.css?rand='.time(), '', APHPH_PLUGIN_VERSION);
-			wp_enqueue_style('aphph-icon', APHPH_PLUGIN_URL . '/css/icomoon/style.css?rand='.time(), '', APHPH_PLUGIN_VERSION);
-			wp_enqueue_script('aphph-taboverride', APHPH_PLUGIN_URL . '/js/taboverride/taboverride.min.js', '', APHPH_PLUGIN_VERSION);
-			wp_enqueue_script('aphph-prism-components', APHPH_PLUGIN_URL . '/includes/prism/components.js?rand='.time(), '', APHPH_PLUGIN_VERSION);
-			wp_enqueue_script('aphph-admin', APHPH_PLUGIN_URL . '/js/aphph-admin.js?rand='.time(), 'aphph-prism-components', APHPH_PLUGIN_VERSION);
-			
+			wp_enqueue_style('aphph-style', APHPH_PLUGIN_URL . '/css/aphph-admin.css', array(), APHPH_PLUGIN_VERSION);
+			wp_enqueue_style('aphph-icon', APHPH_PLUGIN_URL . '/css/icomoon/style.css', array(), APHPH_PLUGIN_VERSION);
+			wp_enqueue_script('aphph-taboverride', APHPH_PLUGIN_URL . '/js/taboverride/taboverride.min.js', array(), APHPH_PLUGIN_VERSION);
+			wp_enqueue_script('aphph-prism-components', APHPH_PLUGIN_URL . '/includes/prism/components.js', array(), APHPH_PLUGIN_VERSION);
+			wp_enqueue_script('aphph-admin', APHPH_PLUGIN_URL . '/js/aphph-admin.js', array('jquery', 'aphph-prism-components', 'aphph-taboverride'), APHPH_PLUGIN_VERSION);
 		}
 		
-		wp_enqueue_script('aphph-admin-all', APHPH_PLUGIN_URL . '/js/aphph-admin-all.js?rand='.time(), '', APHPH_PLUGIN_VERSION);
+		wp_enqueue_script('aphph-admin-all', APHPH_PLUGIN_URL . '/js/aphph-admin-all.js', array('jquery'), APHPH_PLUGIN_VERSION);
 		wp_localize_script (
 			'aphph-admin-all', 
 			'aphph', 
 			array(
 				'nonce'	=> wp_create_nonce('aphph-admin-all'),
 				'ajaxurl' => admin_url('admin-ajax.php')
-				
 			)
 		);
 	}
 	
 	/**
-	* Add Settings ling to plugin list Settings | Deactivate | Edit
+	* Add Settings link to the plugin list: Settings | Deactivate | Edit
 	*/
-	public function action_link($links, $file)	
+	public function action_link($links)
 	{
-		static $plugin;
-		
-		if (!isset($plugin))
-			$plugin = APHPH_PLUGIN_DIR_NAME . '/' . APHPH_PLUGIN_FILE_NAME;
-		
-		if ($plugin == $file)
-		{
-			$setting_link = '<a href="'.get_bloginfo('wpurl').'/wp-admin/admin.php?page='.APHPH_PLUGIN_DIR_NAME.'">Settings</a>';
-			array_unshift($links, $setting_link);
-		}
+		$setting_link = '<a href="' . esc_url(admin_url('options-general.php?page=' . APHPH_PLUGIN_DIR_NAME)) . '">Settings</a>';
+		array_unshift($links, $setting_link);
 		return $links;
 	}
 
@@ -315,9 +309,8 @@ class Aphph_Admin
     {
 		?>
 		<div class="wrap">
-            <h2 style="display:none">Options</h2>
-			<div class="aphph-wrap">
-				<h2 class="title">APH Prism Highlighter</h2>
+            <div class="aphph-wrap">
+				<h1 class="title">APH Prism Highlighter</h1>
 				<div class="aphph-form-container"> 
 					<form method="post" action="options.php" id="aphph-form">
 					<?php settings_fields('aphph_option_group'); ?>

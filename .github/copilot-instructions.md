@@ -1,6 +1,6 @@
 # Copilot instructions: APH Prism Highlighter
 
-WordPress plugin (PHP + jQuery, no build step) that bundles Prism.js. Target: **WordPress 7.2**, **classic theme**, **plain-text post editor with Quicktags** (not Gutenberg, not TinyMCE Visual). Full context: `CLAUDE.md`; work plan: `UPGRADE.md`.
+WordPress plugin (PHP + jQuery, no build step) that bundles Prism.js. Target: **WordPress 7.2**, **classic theme**, **plain-text post editor with Quicktags** (not Gutenberg; TinyMCE Visual support was removed on purpose). Full context: `CLAUDE.md`; work plan: `UPGRADE.md`.
 
 ## Architecture
 - `aph-prism-highlighter.php` bootstraps admin classes (`Aphph_Admin`, `Aphph_Admin_Editor`, `Aphph_Build`, `Aphph_Admin_Notices`) or `Aphph_Front` on the front end.

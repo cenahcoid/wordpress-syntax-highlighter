@@ -11,18 +11,6 @@ class Aphph_Admin_Editor
 	{
 		add_action( 'edit_form_after_title', array($this, 'add_modal_dialog') );
 				
-		/** 
-			ADD icon button to tinyMCE toolbar and add functionality
-			to be able to show pop up window of APH Syntax Highlighter
-		*/
-		add_action( 'init', array($this, 'aphph_button') );
-		
-		/**
-			EMBED style to tinymce textarea-iframe editor (visual editor)
-			we can not add it using wp_enqueue_style
-		*/
-		add_filter( 'mce_css', array($this, 'aphph_tinymce_editor_css') );
-		
 		/**
 			Add style to APH Syntax Highlighter pop up windows
 		*/
@@ -34,12 +22,6 @@ class Aphph_Admin_Editor
 		*/
 		add_action( 'current_screen', array($this, 'register_scripts_comments'), 10, 2 );		
 		add_action( 'current_screen', array($this, 'admin_comments_form') );
-		
-		/**
-		 * When the cursor inside the <pre> tag, then the tag will be highlighted using a class named aphph-pretag-focused
-		 * so we need to remove it before save into database
-		*/
-		add_action( 'content_save_pre', array($this, 'clean_tag'), 10, 2 );
 		
 		$this->options = get_option(APHPH_OPTION);
 		$this->options_phdata = get_option(APHPH_OPTION_PHDATA);
@@ -133,22 +115,6 @@ class Aphph_Admin_Editor
 		echo '<span id="aphph-json-user-options" style="display:none">'.esc_html(wp_json_encode($this->options)).'</span>';
 	}
 
-	public function aphph_button() 
-	{
-		add_filter( 'mce_external_plugins', array($this, 'aphph_add_buttons') );
-		add_filter( 'mce_buttons', array($this, 'aphph_register_buttons') );
-	}
-	
-	public function aphph_add_buttons( $plugin_array ) {
-		$plugin_array['aphph_tinymce_btn'] = APHPH_PLUGIN_URL . '/js/aphph-tinymce.js?r='.time();
-		return $plugin_array;
-	}
-	
-	public function aphph_register_buttons( $buttons ) {
-		array_push( $buttons, 'aphph');
-		return $buttons;
-	}
-	
 	private function register_scripts() {
 		wp_enqueue_style('aphph-code-editor', APHPH_PLUGIN_URL . '/css/aphph-code-editor.css');
 		wp_enqueue_style('aphph-icomoon', APHPH_PLUGIN_URL . '/css/icomoon/style.css');
@@ -170,13 +136,4 @@ class Aphph_Admin_Editor
 		}
 	}
 	
-	public function aphph_tinymce_editor_css($wp) {
-		$wp .= ',' . APHPH_PLUGIN_URL . '/css/aphph-tinymce-editor.css';
-		return $wp;
-	}
-
-	public function clean_tag($content)
-	{
-		return preg_replace('/\s*aphph-pretag-focused\s*/', '', $content);
-	}
 }
