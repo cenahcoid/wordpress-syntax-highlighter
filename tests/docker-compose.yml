@@ -1,0 +1,96 @@
+# Throwaway stack for the tests. Nothing here touches a real site; `docker compose down -v` removes all of it.
+#   PHP_VERSION=8.3 (default, the supported minimum) selects the WordPress image: wordpress:7.2-php<ver>-apache
+name: aphph-tests
+
+x-wordpress: &wordpress
+  image: wordpress:7.2-php${PHP_VERSION:-8.3}-apache
+  environment: &wp-env
+    WORDPRESS_DB_HOST: db
+    WORDPRESS_DB_USER: root
+    WORDPRESS_DB_PASSWORD: root
+    WORDPRESS_DB_NAME: wp
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: wp
+    tmpfs: [/var/lib/mysql]
+    volumes: ["./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 40
+
+  # ---- PHPUnit -------------------------------------------------------------
+  composer:
+    image: composer:2
+    profiles: [tools]
+    user: "${LOCAL_USER:-1000:1000}"
+    working_dir: /plugin/tests
+    environment: { COMPOSER_HOME: /tmp/composer }
+    volumes: ["..:/plugin"]
+    command: ["install", "--no-interaction", "--no-progress", "--prefer-dist"]
+
+  phpunit:
+    <<: *wordpress
+    profiles: [phpunit]
+    depends_on:
+      db: { condition: service_healthy }
+    # Core is used straight from the image (/usr/src/wordpress): the entrypoint that copies it to /var/www/html is bypassed
+    environment:
+      <<: *wp-env
+      WP_CORE_DIR: /usr/src/wordpress/
+    working_dir: /usr/src/wordpress/wp-content/plugins/aph-prism-highlighter/tests
+    volumes: ["..:/usr/src/wordpress/wp-content/plugins/aph-prism-highlighter:ro"]
+    entrypoint: ["php", "-d", "memory_limit=512M", "vendor/bin/phpunit", "-c", "phpunit.xml.dist"]
+
+  # ---- end-to-end ----------------------------------------------------------
+  wordpress:
+    <<: *wordpress
+    profiles: [e2e]
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      <<: *wp-env
+      WORDPRESS_DEBUG: "1"
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_DEBUG_DISPLAY', true);
+        define('WP_DEBUG_LOG', true);
+        define('DISALLOW_FILE_MODS', false);
+    volumes:
+      - wpdata:/var/www/html
+      - "..:/var/www/html/wp-content/plugins/aph-prism-highlighter:ro"
+      - "./e2e/fixtures/mu-plugins:/var/www/html/wp-content/mu-plugins:ro"
+      - "./e2e/fixtures/themes/aphph-classic:/var/www/html/wp-content/themes/aphph-classic:ro"
+
+  cli:
+    image: wordpress:cli
+    profiles: [e2e]
+    user: "33:33"
+    depends_on: [wordpress]
+    environment: *wp-env
+    volumes:
+      - wpdata:/var/www/html
+      - "..:/var/www/html/wp-content/plugins/aph-prism-highlighter:ro"
+      - "./e2e/fixtures/mu-plugins:/var/www/html/wp-content/mu-plugins:ro"
+      - "./e2e/fixtures/themes/aphph-classic:/var/www/html/wp-content/themes/aphph-classic:ro"
+      - "./e2e/seed.sh:/seed.sh:ro"
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.55.0-noble
+    profiles: [e2e]
+    user: "${LOCAL_USER:-1000:1000}"
+    ipc: host
+    working_dir: /e2e
+    environment:
+      HOME: /tmp
+      E2E_BASE_URL: http://wordpress
+      E2E_EXPECT_PHP: "${PHP_VERSION:-8.3}"
+      CI: "${CI:-}"
+    depends_on: [wordpress]
+    volumes: ["./e2e:/e2e"]
+
+volumes:
+  wpdata:

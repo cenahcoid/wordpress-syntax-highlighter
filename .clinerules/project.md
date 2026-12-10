@@ -16,7 +16,7 @@ Start by reading `UPGRADE.md` (audit, checklist, order) and `CLAUDE.md` (archite
 ## Must not
 - Add Gutenberg/block code, npm/build tooling, or new dependencies without being asked.
 - Rename option keys (`aphph_options`, `aphph_phdata`, ...) or the plugin folder name without a migration.
-- Claim WP 7.2 is verified unless you ran it (no test suite exists; `php -l` and a manual WP_DEBUG run are the checks).
+- Claim WP 7.2 is verified unless you ran it: `tests/run.sh phpunit`, `tests/run.sh phpunit-ms` and `tests/run.sh e2e` (Docker, see `tests/README.md`). PHPCS and Plugin Check are not set up yet.
 
 ## Priorities
 1. PHP 8 fatals (`join()` arg order in `includes/aphph-front.php`), 2. security hardening, 3. Quicktags editor bugs (`#aphsh-` id typos, stacked click handlers in `js/aphph-admin-editor.js`), 4. API modernisation, 5. Prism refresh, 6. metadata/readme.

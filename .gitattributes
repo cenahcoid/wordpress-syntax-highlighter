@@ -8,6 +8,7 @@
 /UPGRADE.md export-ignore
 /README.md export-ignore
 /tools export-ignore
+/tests export-ignore
 
 # IcoMoon: the plugin loads css/icomoon/style.css and fonts/, the rest is the generator's demo and project file
 /css/icomoon/demo-files export-ignore

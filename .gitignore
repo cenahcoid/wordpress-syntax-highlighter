@@ -1,0 +1,8 @@
+# Test tooling (see tests/README.md)
+/tests/vendor/
+/tests/composer.lock
+/tests/e2e/node_modules/
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
+/tests/e2e/.auth/
+.phpunit.result.cache

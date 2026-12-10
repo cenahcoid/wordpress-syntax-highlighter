@@ -1,0 +1,6 @@
+/*
+Theme Name: APH classic (e2e fixture)
+Description: Minimal classic PHP theme, like the sites this plugin is for. Test fixture only.
+Version: 1.0
+*/
+body { font-family: sans-serif; max-width: 52rem; margin: 2rem auto; }

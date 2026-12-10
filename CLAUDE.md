@@ -19,10 +19,10 @@ Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order
 - Don't add Gutenberg/block code or build tooling unless asked. Plain PHP + jQuery, no npm.
 - Version in three places: plugin header, `APHPH_PLUGIN_VERSION`, `readme.txt` stable tag. Keep README.md and readme.txt features in sync.
 - Small commits, one UPGRADE.md section per commit. Tick the checkbox in UPGRADE.md when done.
-- Release: push a branch named `release/YYYY.MM.DD`. `.github/workflows/release.yml` checks the three versions match, lints PHP 8.1-8.4, builds `aph-prism-highlighter-<version>.zip` with `git archive` and publishes a GitHub Release tagged `YYYY.MM.DD`. Files kept out of the zip are listed in `.gitattributes` (`export-ignore`); add new dev-only files there.
+- Release: push a branch named `release/YYYY.MM.DD`. `.github/workflows/release.yml` checks the three versions match, lints PHP 8.3-8.5, builds `aph-prism-highlighter-<version>.zip` with `git archive` and publishes a GitHub Release tagged `YYYY.MM.DD`. Files kept out of the zip are listed in `.gitattributes` (`export-ignore`); add new dev-only files there.
 
 ## Verify
-No test suite exists. Use `php -l <file>`, PHPCS (`WordPress`, `PHPCompatibilityWP`), and manual test in a WP 7.2 site with `WP_DEBUG` on (matrix in UPGRADE.md §7). Say so explicitly if you could not run them.
+Tests live in `tests/` (see `tests/README.md`) and run in Docker only: `tests/run.sh phpunit` (WordPress 7.2 test suite), `tests/run.sh phpunit-ms` (multisite), `tests/run.sh e2e` (Playwright, classic theme, plain-text editor), `tests/run.sh all`. Run them after any change to `includes/`, `js/` or `uninstall.php`. When you fix a bug, add a test and confirm it fails with the bug put back. Still not covered: PHPCS (`WordPress`, `PHPCompatibilityWP`), Plugin Check, the user's real theme, visual check of the 8 themes (UPGRADE.md §7). `tests/` is `export-ignore`d. Say so explicitly if you could not run something.
 
 ## Known gotchas
 - The front end highlights `is_singular()` views only (posts, pages, CPTs), not archives/home.

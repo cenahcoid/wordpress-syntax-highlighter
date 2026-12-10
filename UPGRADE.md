@@ -81,6 +81,8 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 7. Multisite smoke test.
 8. `php -l` on all files; run PHPCS with `WordPress` + `PHPCompatibilityWP` rulesets; Plugin Check plugin.
 
+Automated in `tests/` (`tests/run.sh all`, also CI): 1 (WP_DEBUG on, display on, PHP 8.3 to 8.5), 2, 3 (classic theme + Text tab), 4, 5, 6, 7 (multisite uninstall), `php -l` equivalent. Still manual or not set up: PHPCS, Plugin Check, `SCRIPT_DEBUG`, the real theme, a visual look at the 8 color themes.
+
 ## Suggested order
 1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. ~~Section 4~~ done (except i18n), 5. ~~Section 5 (Prism refresh)~~ done, 6. metadata (§1) + tests (§7).
 
@@ -92,3 +94,6 @@ Bugs found and fixed by this run:
 - `esc_htmlAphph_Prism::title(...)` typo in `Aphph_Admin::option_default_language()` made the settings page fatal. `php -l` and the stub tests missed it because it only fails at runtime.
 - `Aphph_Front::filter_comments()` depended on `match_comment` set in `wp_enqueue_scripts`, which has not run yet in block themes, so comments were not rewritten there. It now matches the text it is given.
 Not covered: the user's own theme, the 8 colour themes in a browser, multisite, PHPCS, Plugin Check.
+
+## Automated tests (added after the Docker test flight)
+`tests/` holds 106 PHPUnit tests (single site and multisite) and 25 Playwright tests; `tests/README.md` lists what each file covers. They were mutation-checked against the bugs found by the test flight (settings page typo, comments in block themes, build ignoring dependency order, no rebuild on save): each makes the relevant test fail. PHP support decision: **minimum PHP 8.3** (`Requires PHP: 8.3` in the plugin header and readme.txt, checked by a test), tested on 8.3, 8.4 and 8.5; the code has no PHP-version-specific syntax, so newer versions should work too, but only versions that have a `wordpress:7.2-php<ver>-apache` image can be tested (8.6 does not exist yet). PHPUnit, multisite and e2e were run on 8.5.13 with no deprecation from the plugin. There is no `wordpress:7.2-php8.1-apache` image, which fits that decision; whether WP 7.2 itself dropped 8.1 was not verified, check its official requirements.

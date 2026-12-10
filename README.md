@@ -62,12 +62,23 @@ includes/prism/             vendored Prism 1.30.0 (refresh: tools/update-prism.s
 js/ css/                    admin UI assets
 ```
 
+## Tests
+
+PHPUnit on the real WordPress 7.2 test suite and Playwright end-to-end tests, all in throwaway Docker containers (nothing installed on the host):
+
+```bash
+tests/run.sh phpunit      # also: phpunit-ms (multisite), e2e, all, down
+PHP_VERSION=8.5 tests/run.sh phpunit
+```
+
+Details and what is covered: [tests/README.md](tests/README.md). CI runs them on every push to `master` and on pull requests (`.github/workflows/tests.yml`).
+
 ## Releasing
 
 Push a branch named `release/YYYY.MM.DD` (for example `release/2026.12.11`). `.github/workflows/release.yml` then:
 
 1. checks the version is identical in the plugin header, `APHPH_PLUGIN_VERSION` and the `readme.txt` stable tag,
-2. runs `php -l` on PHP 8.1 to 8.4,
+2. runs `php -l` on PHP 8.3 to 8.5,
 3. builds `aph-prism-highlighter-<version>.zip` with `git archive` (dev-only files are excluded in `.gitattributes`),
 4. publishes a GitHub Release tagged `YYYY.MM.DD` with the zip attached. Pushing again to the same branch replaces that day's release.
 
