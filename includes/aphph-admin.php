@@ -2,148 +2,13 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Direct access not allowed.
 }
+require_once __DIR__ . '/aphph-prism.php';
+
 class Aphph_Admin
 {
 	/**
 		Initiate options when the plugin is activated
 	*/
-	private $default_param = array(
-
-							'lang-list'	=> array(
-												'abap' => 'ABAB',
-												'actionscript' => 'ActionScript',
-												'ada' => 'Ada',
-												'apacheconf' => 'Apache Configuration',
-												'apl' => 'APL',
-												'applescript' => 'AppleScript',
-												'asciidoc' => 'AsciiDoc',
-												'aspnet' => 'ASP.NET',
-												'autohotkey' => 'AutoHotkey',
-												'autoit' => 'AutoIt',
-												'bash' => 'Bash',
-												'basic' => 'BASIC',
-												'batch' => 'Batch',
-												'bison' => 'Bison',
-												'brainfuck' => 'Brainfuck',
-												'bro' => 'Bro',
-												'c' => 'C',
-												'clike' => 'C-Like',
-												'coffeescript' => 'CoffeeScript',
-												'core' => 'Core',
-												'cpp' => 'C++',
-												'crystal' => 'Crystal',
-												'csharp' => 'C#',
-												'css-extras' => 'CSS Extras',
-												'css' => 'CSS',
-												'd' => 'D',
-												'dart' => 'Dart',
-												'diff' => 'Diff',
-												'docker' => 'Docker',
-												'eiffel' => 'Eiffel',
-												'elixir' => 'Elixir',
-												'erlang' => 'Erlang',
-												'fortran' => 'Fortran',
-												'fsharp' => 'F#',
-												'gherkin' => 'Gherkin',
-												'git' => 'Git',
-												'glsl' => 'GLSL',
-												'go' => 'Go',
-												'graphql' => 'GraphQl',
-												'groovy' => 'Groovy',
-												'haml' => 'Haml',
-												'handlebars' => 'Handlebars',
-												'haskell' => 'Haskell',
-												'haxe' => 'Haxe',
-												'http' => 'HTTP',
-												'icon' => 'Icon',
-												'inform7' => 'Inform 7',
-												'ini' => 'Ini',
-												'j' => 'J',
-												'jade' => 'Jade',
-												'java' => 'Java',
-												'javascript' => 'JavaScript',
-												'json' => 'JSON',
-												'jsx' => 'JSX (React JSX)',
-												'julia' => 'Julia',
-												'keyman' => 'Keyman',
-												'kotlin' => 'Kotlin',
-												'latex' => 'LaTeX',
-												'less' => 'Less',
-												'livescript' => 'LiveScript',
-												'lolcode' => 'LOLCODE',
-												'lua' => 'Lua',
-												'makefile' => 'Makefile',
-												'markdown' => 'Markdown',
-												'markup' => 'Markup/HTML/XML',
-												'matlab' => 'MATLAB',
-												'mel' => 'MEL',
-												'mizar' => 'Mizar',
-												'monkey' => 'Monkey',
-												'nasm' => 'NASM',
-												'nginx' => 'nginx',
-												'nim' => 'Nim',
-												'nix' => 'Nix',
-												'nsis' => 'NSIS',
-												'objectivec' => 'Objective-C',
-												'ocaml' => 'OCaml',
-												'oz' => 'Oz',
-												'parigp' => 'PARI/GP',
-												'parser' => 'Parser',
-												'pascal' => 'Pascal',
-												'perl' => 'Perl',
-												'php-extras' => 'PHP Extras',
-												'php' => 'PHP',
-												'powershell' => 'PowerShell',
-												'processing' => 'Processing',
-												'prolog' => 'Prolog',
-												'properties' => 'Properties',
-												'protobuf' => 'Protocol Buffer',
-												'puppet' => 'Puppet',
-												'pure' => 'Pure',
-												'python' => 'Python',
-												'q' => 'Q',
-												'qore' => 'Qore',
-												'r' => 'R',
-												'rest' => 'ReST (reStructuredText)',
-												'rip' => 'Rip',
-												'roboconf' => 'Roboconf',
-												'ruby' => 'Ruby',
-												'rust' => 'Rust',
-												'sas' => 'SAS',
-												'sass' => 'Sass',
-												'scala' => 'Scala',
-												'scheme' => 'Scheme',
-												'scss' => 'Scss',
-												'smalltalk' => 'Smalltalk',
-												'smarty' => 'Smarty',
-												'sql' => 'SQL',
-												'stylus' => 'Stylus',
-												'swift' => 'Swift',
-												'tcl' => 'Tcl',
-												'textile' => 'Textile',
-												'twig' => 'Twig',
-												'typescript' => 'TypeScript',
-												'verilog' => 'Verilog',
-												'vhdl' => 'VHDL',
-												'vim' => 'Vim',
-												'wiki' => 'Wiki Markup',
-												'xojo' => 'Xojo (REAL Basic)',
-												'yaml' => 'YAML',
-												'adddarkplain' => 'Dark Plain', 
-												'addlightplain' => 'Light Plain'
-											),
-							'themes'	=>	array(
-												'default' => 'Default',
-												'coy' => 'Coy',
-												'dark' => 'Dark',
-												'funky' => 'Funky',
-												'okaidia' => 'Okaidia',
-												'solarizedlight' => 'Solarizedlight',
-												'tomorrow' => 'Tomorrow',
-												'twilight' => 'Twilight'
-											)
-						);
-	
 	private $data_options = array (
 									'lang-used' => array (
 													'core',
@@ -173,14 +38,12 @@ class Aphph_Admin
 								);
 	
 	private $options;
-	private $options_phdata;
 	private $admin_notices;
 	
     public function __construct()
     {
 		$this->admin_notices = new Aphph_Admin_Notices;
 		$this->options = get_option( APHPH_OPTION, array() );
-		$this->options_phdata = get_option( APHPH_OPTION_PHDATA, array() );
 				
 		add_action( 'admin_init', array( $this, 'page_init' ) );
 		add_action( 'admin_menu', array( $this, 'add_plugin_page' ) );
@@ -235,7 +98,6 @@ class Aphph_Admin
 			$options['token'] = time();
 			update_option(APHPH_OPTION, $options);
 			update_option(APHPH_OPTION_VERSION, APHPH_PLUGIN_VERSION);
-			update_option(APHPH_OPTION_PHDATA, $this->default_param);
 			$this->options = $options;
 			$this->build_files();
 		}	
@@ -247,13 +109,50 @@ class Aphph_Admin
 		if (version_compare(APHPH_PLUGIN_VERSION, $plugin_option_version) > 0)
 		{
 			update_option(APHPH_OPTION_VERSION, APHPH_PLUGIN_VERSION);
-			update_option(APHPH_OPTION_PHDATA, $this->default_param);
+			
 			if (!$plugin_option_version || version_compare($plugin_option_version, '1.2', '<'))
 			{
 				$msg = 'APH PRISM HIGHLIGHTER v' . APHPH_PLUGIN_VERSION . ' Language added: Dark Plain and Light Plain';
 				$this->admin_notices->add_notice($msg, 'success', false, true);
-			}				
+			}
+			
+			if ($plugin_option_version && version_compare($plugin_option_version, '1.3.0', '<'))
+			{
+				$this->upgrade_to_1_3_0();
+			}
 		}
+	}
+	
+	/**
+	 * 1.3.0: bundled Prism updated (see includes/prism/VERSION). Rename/drop language ids that no longer
+	 * exist, forget the old stored language/theme lists (they come from components.json now), rebuild.
+	 */
+	private function upgrade_to_1_3_0()
+	{
+		delete_option(APHPH_OPTION_PHDATA);
+		
+		$options = get_option(APHPH_OPTION);
+		if (!is_array($options))
+			return;
+		
+		$options['lang-used'] = Aphph_Prism::migrate(isset($options['lang-used']) ? $options['lang-used'] : array());
+		
+		$default_lang = isset($options['default-lang']) ? $options['default-lang'] : '';
+		$options['default-lang'] = in_array($default_lang, $options['lang-used'], true) && $default_lang !== 'core'
+			? $default_lang
+			: (isset($options['lang-used'][1]) ? $options['lang-used'][1] : '');
+		
+		if (!array_key_exists(isset($options['theme']) ? $options['theme'] : '', Aphph_Prism::themes()))
+			$options['theme'] = 'default';
+		
+		$options['token'] = time(); // new token = new file names = browsers and caches fetch the new build
+		
+		update_option(APHPH_OPTION, $options); // also rebuilds the files (update_option_ hook)
+		$this->options = $options;
+		
+		$msg = 'APH PRISM HIGHLIGHTER v' . APHPH_PLUGIN_VERSION . ': Prism updated to ' . esc_html(Aphph_Prism::version()) . '. '
+			. 'Many more languages are available, check your choices in Settings &raquo; Prism Highlighter.';
+		$this->admin_notices->add_notice($msg, 'success', false, true);
 	}
 	
 	public function register_scripts($hook)
@@ -263,8 +162,8 @@ class Aphph_Admin
 			wp_enqueue_style('aphph-style', APHPH_PLUGIN_URL . '/css/aphph-admin.css', array(), APHPH_PLUGIN_VERSION);
 			wp_enqueue_style('aphph-icon', APHPH_PLUGIN_URL . '/css/icomoon/style.css', array(), APHPH_PLUGIN_VERSION);
 			wp_enqueue_script('aphph-taboverride', APHPH_PLUGIN_URL . '/js/taboverride/taboverride.min.js', array(), APHPH_PLUGIN_VERSION);
-			wp_enqueue_script('aphph-prism-components', APHPH_PLUGIN_URL . '/includes/prism/components.js', array(), APHPH_PLUGIN_VERSION);
-			wp_enqueue_script('aphph-admin', APHPH_PLUGIN_URL . '/js/aphph-admin.js', array('jquery', 'aphph-prism-components', 'aphph-taboverride'), APHPH_PLUGIN_VERSION);
+			wp_enqueue_script('aphph-admin', APHPH_PLUGIN_URL . '/js/aphph-admin.js', array('jquery', 'aphph-taboverride'), APHPH_PLUGIN_VERSION);
+			wp_localize_script('aphph-admin', 'prism_components', array('languages' => Aphph_Prism::requirements()));
 		}
 		
 		wp_enqueue_script('aphph-admin-all', APHPH_PLUGIN_URL . '/js/aphph-admin-all.js', array('jquery'), APHPH_PLUGIN_VERSION);
@@ -430,7 +329,7 @@ class Aphph_Admin
 
 		foreach ($lang_used as $lang)
 		{
-			$lang_name = (isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang);
+			$lang_name = Aphph_Prism::title($lang);
 			$file_name = 'prism-'.$lang.'.min.js';
 			
 			$msg = '';
@@ -458,7 +357,7 @@ class Aphph_Admin
 		// Built in languages
 		echo '<div class="aphph-langlist-container" id="aphph-langlist-container">';
 		
-		$lang_list = $this->options_phdata['lang-list'];
+		$lang_list = Aphph_Prism::languages();
 		unset($lang_list['core']);
 		echo '<label for="aphph-langlist-core">
 				<input  class="aphph-langlist-item" type="checkbox" name="core" id="aphph-langlist-core" value="core" checked="checked" disabled="disabled"/>
@@ -506,7 +405,7 @@ class Aphph_Admin
 				continue;
 			
 			$selected = $this->get_option('default-lang') == $lang ? ' selected="selected"' : '';
-			echo '<option value="'.esc_attr($lang).'"' . $selected . '>' . esc_html(isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang) . '</option>';
+			echo '<option value="'.esc_attr($lang).'"' . $selected . '>' . esc_htmlAphph_Prism::title($lang) . '</option>';
 		}
 		echo '</select>
 				<p class="description">Default language in the code editor\'s drop down menu</p>';
@@ -517,7 +416,7 @@ class Aphph_Admin
 	
 	public function option_theme_list() {
 		
-		$theme_list = $this->options_phdata['themes'];
+		$theme_list = Aphph_Prism::themes();
 
 		$options = '<select name="' . APHPH_OPTION . '[theme]">';
 		foreach($theme_list as $theme => $theme_name)
@@ -577,8 +476,8 @@ class Aphph_Admin
 		}
 		
 		$inputs = is_array($inputs) ? $inputs : array();
-		$known_langs = array_keys($this->default_param['lang-list']);
-		$known_themes = array_keys($this->default_param['themes']);
+		$known_langs = array_keys(Aphph_Prism::languages());
+		$known_themes = array_keys(Aphph_Prism::themes());
 		
 		// Languages: whitelist, unique, 'core' always first
 		$used = array('core');

@@ -15,7 +15,7 @@ Prism.js syntax highlighting for WordPress, built for **classic themes that use 
 
 ## Features
 
-- Prism.js with ~100 languages, 8 themes, custom build (only the languages you choose are shipped to visitors)
+- Prism.js 1.30.0 with ~300 languages (dependencies loaded automatically), 8 themes, custom build (only the languages you choose are shipped to visitors)
 - Assets are loaded only on single posts that actually contain a highlighted `<pre>`
 - Insert dialog (Quicktags button) with language, highlighted lines, extra class, line-number override
 - Per-block options override the global ones; line numbers, line highlight, auto-links, show-language, show-invisibles
@@ -57,7 +57,8 @@ includes/aphph-admin.php    settings page, defaults, update check
 includes/aphph-admin-editor.php  Quicktags dialog
 includes/aphph-build.php    concatenates chosen Prism files into uploads/aphph
 includes/aphph-front.php    detects <pre class="lang:..">, enqueues build, rewrites markup
-includes/prism/             vendored Prism (old version, see UPGRADE.md)
+includes/aphph-prism.php    language list, dependencies and load order (from components.json)
+includes/prism/             vendored Prism 1.30.0 (refresh: tools/update-prism.sh)
 js/ css/                    admin UI assets
 ```
 

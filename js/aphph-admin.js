@@ -27,7 +27,7 @@
 					var lang_component = {};
 					lang_component.require = undefined;
 				} else {
-					var lang_component = prism_components.languages[lang];
+					var lang_component = prism_components.languages[lang] || {};
 				}
 				
 				var lang_required = [],
@@ -98,7 +98,7 @@
 				// Remove all language that depend on this lang
 				for (prism_lang in prism_components.languages)
 				{
-					if (prism_components.languages[prism_lang].require == lang) {
+					if ($.inArray(lang, prism_components.languages[prism_lang].require || []) !== -1) {
 						// console.log('#aphph-langlist-' + lang);
 						var $checkbox = $('#aphph-langlist-' + prism_lang);
 						if ($checkbox.is(':checked'))

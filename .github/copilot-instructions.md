@@ -14,7 +14,7 @@ WordPress plugin (PHP + jQuery, no build step) that bundles Prism.js. Target: **
 - Escape output (`esc_html`, `esc_attr`, `esc_url`, `wp_json_encode`); sanitize input; verify nonce and `current_user_can()` for admin/AJAX actions.
 - Enqueue with array dependencies and real versions; no `?rand=time()`.
 - Never change the saved shortcode-like format `lang:php mark:1,3 gutter:true start:5 class:foo`.
-- Don't edit `includes/prism/**` or `js/taboverride/**` (vendored).
+- Don't edit `includes/prism/**` (vendored Prism 1.30.0, refresh with `tools/update-prism.sh`) or `js/taboverride/**`. Language data comes from `includes/prism/components.json` via `includes/aphph-prism.php`; don't hard-code language lists.
 - Don't suggest block-editor code, npm tooling, or Composer unless asked.
 
 ## Known problems (don't copy these patterns)

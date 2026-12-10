@@ -2,10 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Direct access not allowed.
 }
+require_once __DIR__ . '/aphph-prism.php';
+
 class Aphph_Admin_Editor 
 {
 	private $options;
-	private $options_phdata;
 	
 	public function __construct()
 	{
@@ -24,7 +25,6 @@ class Aphph_Admin_Editor
 		add_action( 'current_screen', array($this, 'admin_comments_form') );
 		
 		$this->options = get_option(APHPH_OPTION);
-		$this->options_phdata = get_option(APHPH_OPTION_PHDATA);
 	}
 	
 	public function admin_comments_form ($screen)
@@ -46,7 +46,7 @@ class Aphph_Admin_Editor
 			if ($lang == 'core')
 				continue;
 			
-			$lang_name = isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang;
+			$lang_name = Aphph_Prism::title($lang);
 			$selected = isset($this->options['default-lang']) && $lang == $this->options['default-lang'] ? ' selected="selected"' : '';
 			$lang_options .= '<option value="' . esc_attr($lang) . '"' . $selected . '>' . esc_html($lang_name) . '</option>';
 		}

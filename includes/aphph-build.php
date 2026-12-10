@@ -2,6 +2,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Direct access not allowed.
 }
+require_once __DIR__ . '/aphph-prism.php';
 
 class Aphph_Build {
 	public function build_files() 
@@ -27,23 +28,32 @@ class Aphph_Build {
 		$path = APHPH_PLUGIN_PATH . APHPH_DS . 'includes' . APHPH_DS . 'prism' . APHPH_DS;
 		// $scripts = file_get_contents($path . 'prism.js') . ';';
 		
-		$scripts = '';
-		$addcss = '';
-		foreach ((array) (isset($options['lang-used']) ? $options['lang-used'] : array()) as $lang) 
+		$lang_used = array();
+		foreach ((array) (isset($options['lang-used']) ? $options['lang-used'] : array()) as $lang)
 		{
 			// Only plain language ids, never path fragments
-			if (!is_string($lang) || !preg_match('/^[a-z0-9\-]+$/', $lang))
-				continue;
-			
-			$jsfile = $path . 'components' . APHPH_DS . 'prism-'.$lang.'.min.js';
+			if (is_string($lang) && preg_match('/^[a-z0-9\-]+$/', $lang))
+				$lang_used[] = $lang;
+		}
+		
+		// Prism core always comes first, then the languages with their dependencies in a safe order
+		$scripts = '';
+		$components_path = $path . 'components' . APHPH_DS;
+		$load = array_merge(array('core'), Aphph_Prism::resolve($lang_used));
+		foreach ($load as $lang)
+		{
+			$jsfile = $components_path . 'prism-' . $lang . '.min.js';
 			if (file_exists($jsfile)) {
 				$scripts .= file_get_contents($jsfile) . ';';
 			}
-			
-			if ($lang == 'adddarkplain' || $lang == 'addlightplain')
-			{
-				$addcss .= "\r\n" . 
-			"pre.aphph-adddarkplain,
+		}
+		
+		// The plugin's own plain-text "languages" are CSS only
+		$addcss = '';
+		if (in_array('adddarkplain', $lang_used, true) || in_array('addlightplain', $lang_used, true))
+		{
+			$addcss .= "\r\n" . 
+"pre.aphph-adddarkplain,
 pre.aphph-addlightplain {
     padding: 10px 20px;
     display: block;
@@ -65,7 +75,6 @@ pre.aphph-adddarkplain {
 	background: #131313;
 	color: #CACACA;
 }";
-			}
 		}
 		
 		/**
@@ -73,40 +82,32 @@ pre.aphph-adddarkplain {
 		*/
 	
 		$plugin_path = $path . 'plugins' . APHPH_DS;
+		
+		// Order matters: autolinker before show-invisibles, toolbar before show-language
+		$plugin_order = array();
+		if (!empty($options['gutter']))
+			$plugin_order[] = 'line-numbers';
+		if (!empty($options['auto-links']))
+			$plugin_order[] = 'autolinker';
+		if (!empty($options['show-hidden-char']))
+			$plugin_order[] = 'show-invisibles';
+		if (!empty($options['show-lang'])) {
+			$plugin_order[] = 'toolbar';
+			$plugin_order[] = 'show-language';
+		}
+		// Default plugins
+		$plugin_order[] = 'file-highlight';
+		$plugin_order[] = 'line-highlight';
+		
 		$plugin_used = array();
-		
-		// line-numbers						
-		if (@$options['gutter']) {
-			$scripts .= file_get_contents($plugin_path . 'line-numbers' . APHPH_DS .'prism-line-numbers.min.js') . ';';
-			$plugin_used[] = 'line-numbers';
+		foreach ($plugin_order as $plugin)
+		{
+			$jsfile = $plugin_path . $plugin . APHPH_DS . 'prism-' . $plugin . '.min.js';
+			if (file_exists($jsfile)) {
+				$scripts .= file_get_contents($jsfile) . ';';
+				$plugin_used[] = $plugin;
+			}
 		}
-		
-		// show-invisibles	
-		if (@$options['show-hidden-char']) {
-			$scripts .= file_get_contents($plugin_path . 'show-invisibles' . APHPH_DS .'prism-show-invisibles.min.js') . ';';
-			$plugin_used[] = 'show-invisibles';
-		}
-		
-		//show-language
-		if (@$options['show-lang']) {
-			$scripts .= file_get_contents($plugin_path . 'show-language' . APHPH_DS .'prism-show-language.min.js') . ';';
-			$plugin_used[] = 'show-language';
-		}
-		
-		// autolinker
-		if (@$options['auto-links']) {
-			$scripts .= file_get_contents($plugin_path . 'autolinker' . APHPH_DS .'prism-autolinker.min.js') . ';';
-			$plugin_used[] = 'autolinker';
-		}
-		
-		/* Default plugin */
-		// file-highlight	
-		$scripts .= file_get_contents($plugin_path . 'file-highlight' . APHPH_DS .'prism-file-highlight.min.js') . ';';
-		$plugin_used[] = 'file-highlight';
-		
-		// line-highlight	
-		$scripts .= file_get_contents($plugin_path . 'line-highlight' . APHPH_DS .'prism-line-highlight.min.js') . ';';
-		$plugin_used[] = 'line-highlight';
 		
 		/**
 			Script

@@ -156,7 +156,7 @@ class Aphph_Front
 								
 				// language
 				if ($param == 'lang') {
-					if (strpos($value, 'add') !== false) {
+					if (strncmp($value, 'add', 3) === 0) {
 						$language = $value;
 						$pretag_class['aphph-'.$value] = 'aphph-'.$value;
 						$codetag_class = 'aphph-' . $value;
@@ -201,7 +201,7 @@ class Aphph_Front
 			 * so if the line highlight is active, we disable the show line numbers
 			 * also we don't add line number form plain language
 			*/
-			if (strpos($language, 'add') !== false) {
+			if (strncmp($language, 'add', 3) === 0) {
 				unset($pretag_class['line-number']);
 			}
 			

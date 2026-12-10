@@ -9,7 +9,7 @@ Start by reading `UPGRADE.md` (audit, checklist, order) and `CLAUDE.md` (archite
 - Write PHP 8.x-safe code: `implode(' ', $arr)`, `isset`/`??` for array keys, no `<?=`, no `@`, `ABSPATH` guard in each file.
 - Escape output, sanitize input, check capability and nonce on every admin/AJAX handler.
 - Use WP APIs: `plugin_dir_path/url(__FILE__)`, `wp_mkdir_p`, Settings API, array deps and real versions in `wp_enqueue_*` (no `?rand=time()`).
-- Treat `includes/prism/**` and `js/taboverride/**` as vendored: don't hand-edit.
+- Treat `includes/prism/**` (Prism 1.30.0, refresh with `tools/update-prism.sh`) and `js/taboverride/**` as vendored: don't hand-edit. Language data comes from `components.json` via `includes/aphph-prism.php`.
 - Make small, focused changes; tick the matching box in `UPGRADE.md`.
 
 ## Must not

@@ -3,7 +3,7 @@ Contributors: agusph
 Tags: prism, syntax, highlighter, syntax highlighter
 Requires at least: 3.5
 Tested up to: 4.7
-Stable tag: 1.2
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,6 +51,17 @@ This new button also can be found at the quick tags of comment editor in the Adm
 4. Quick Tags in the admin edit comments page
 
 == Changelog ==
+
+= 1.3.0 =
+
+* Bundled Prism updated from the 2017 snapshot to 1.30.0 (about 300 languages, was about 120)
+* Languages are now listed from Prism's own components.json; required languages are loaded automatically and in the right order (for example PHP needs Markup templating)
+* Language id renamed: jade is now pug (settings are migrated automatically)
+* PHP 8 compatibility fixes, security hardening of settings, AJAX and output escaping
+* Classic plain-text editor (Quicktags) button fixes: no more duplicate inserts, correct reset, correct comment-screen dialog
+* TinyMCE Visual-mode button removed
+* Posts, pages and custom post types are highlighted (pages were skipped before)
+* The compiled files are rebuilt only when this plugin's settings change
 
 = 1.2 (March 18, 2017) = 
 

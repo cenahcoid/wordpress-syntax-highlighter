@@ -1,12 +1,12 @@
 # Upgrade plan: WordPress 7.2 support
 
-Status: **audit complete; §2 (PHP 8 fatals) and §3 (security), §4 (API) and §6 (plain-text editor) fixed in code; §1 metadata, §5 Prism refresh, i18n and real-site testing still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
+Status: **§2 PHP 8 fatals, §3 security, §4 API, §5 Prism refresh and §6 plain-text editor are done in code (version is now 1.3.0); §1 header fields, i18n and real-site testing are still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
 
 Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, front-end highlighting. Out of scope: block editor.
 
 ## 1. Metadata
-- [ ] `aph-prism-highlighter.php` header: add `Requires at least`, `Requires PHP`, `Tested up to`, `License`, `Text Domain`; bump `Version` (suggest 1.3.0 or 2.0.0) and `APHPH_PLUGIN_VERSION` in `includes/aphph-config.php`.
-- [ ] `readme.txt`: `Requires at least`, `Tested up to: 7.2`, `Requires PHP`, new changelog entry. Keep in sync with README.md.
+- [ ] `aph-prism-highlighter.php` header: add `Requires at least`, `Requires PHP`, `Tested up to`, `License`, `Text Domain`; (`Version` and `APHPH_PLUGIN_VERSION` are already 1.3.0.)
+- [ ] `readme.txt`: `Requires at least`, `Tested up to: 7.2`, `Requires PHP` (the 1.3.0 changelog entry and stable tag are done). Keep in sync with README.md.
 
 ## 2. PHP 8.x fatals / errors: DONE (checked with `php -l` and a stubbed smoke test on PHP 8.4; not yet run inside WordPress)
 - [x] `includes/aphph-front.php`: `join($array, ' ')` → `implode(' ', $array)` (this was the only real PHP 8 fatal). Also: guarded `$split[1]`, `$attr_class` (block skipped if no class), initialised `$codetag_class`, removed unused `$param_list`, `preg_quote` on the class/tag regexes, replaced the `preg_replace` that built the `<code>` wrapper with `preg_replace_callback` (code containing `$1`/`\1` was being mangled), guarded option reads.
@@ -44,11 +44,18 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] Network activation on multisite only initialises the site it is run from; other sites self-initialise on first admin load via `check_update`, but default options are not created for them (front end then sees no token and does nothing). Verify.
 - [ ] Verify `edit_form_after_title` still prints the dialog on the WP 7.2 classic post screen.
 
-## 5. Front-end asset and Prism
-- [ ] Vendored Prism is an old 1.x snapshot with several `*.min.js` files that are **0 bytes** (e.g. `plugins/toolbar`, `unescaped-markup`, `wpd`). Replace with a current Prism 1.x release (or switch to its autoloader) and regenerate `components.js`, `components-list.txt`, `themes-list.txt` via `generate_*.php`. Note newer Prism renamed/removed some languages (`jade`→`pug`, `bro`→`zeek`, etc.); keep a migration map so stored `lang-used` options don't break.
-- [ ] Keep the Prism license headers.
-- [ ] `taboverride` is vendored (MIT/BSD); verify license text and version.
-- [ ] Generated build lives in `uploads/aphph/` and is deleted/rebuilt wholesale; ensure it survives object-cache/CDN setups and that the token changes when options change.
+## 5. Front-end asset and Prism: DONE in code (bundled Prism 1.30.0; tested by running real Prism in jsdom; not yet in a browser/WordPress)
+- [x] Replaced the 2017 Prism snapshot with **Prism 1.30.0** using `tools/update-prism.sh` (re-run it with a version argument to update later; it rebuilds `includes/prism` from the official npm package). Only what the plugin can use is kept: all 297 language `*.min.js`, core, the 8 themes, 7 plugins (autolinker, file-highlight, line-highlight, line-numbers, show-invisibles, show-language, toolbar), `components.json`, `LICENSE` (MIT, Prism) and a `VERSION` file. Removed the demo `index.html` pages, unused plugins, un-minified sources, `components.js`, `components-list.txt`, `themes-list.txt`, `generate_*.php`. `includes/prism` went from ~244 component files + demos to 1.5 MB.
+- Correction to the first audit: the "0-byte `*.min.js`" claim was wrong (`wc -l` reports 0 lines for a one-line minified file). Nothing was empty.
+- [x] New `includes/aphph-prism.php` (`Aphph_Prism`): language list and titles come from `components.json` (was a 120-line hard-coded array in `aphph-admin.php`); dependency-aware load order (`require`, `optional`, `modify`); `migrate()` renames `jade` → `pug` and drops unknown ids.
+- [x] `Aphph_Build`: always loads core first, then `Aphph_Prism::resolve()` order; dependencies the user did not pick are added automatically (this matters: PHP now requires `markup-templating`, which requires `markup`; the old builder would have produced broken PHP highlighting with the new files). Plugin order fixed: `autolinker` before `show-invisibles`, `toolbar` before `show-language` (show-language did not work without toolbar).
+- [x] Admin: settings page and Quicktags dialog use `Aphph_Prism`; the `aphph_phdata` option is no longer used (deleted on upgrade, still removed on uninstall); `js/aphph-admin.js` handles array `require` values and languages without an entry; requirements are passed from PHP (`prism_components`) instead of a customised `components.js`.
+- [x] Upgrade from 1.2 (version bumped to **1.3.0**; `check_update` → `upgrade_to_1_3_0`): migrates `lang-used`/`default-lang`, validates the theme, new `token` so browsers and caches fetch the new build, rebuilds, shows a dismissible notice. Tested with a stubbed 1.2 option set.
+- [x] Front end: custom plain-text ids are detected by the `add` *prefix* (was a substring match).
+- Test evidence: with the default language set and every plugin on, PHP/CSS/JS/HTML/SQL blocks are tokenized, line numbers, language label (toolbar) and line highlight render, no errors. A build with **all 300 languages** loads with no errors (569 KB, so users should still pick only what they need).
+- [ ] `taboverride` (vendored in `js/taboverride`): verify version and license text.
+- [ ] Browser check of each theme's look on a real post (CSS was swapped for the 1.30 theme files; selectors are `pre[class*="language-"]`, which Prism adds at highlight time).
+- [ ] Decide whether to keep the always-on `file-highlight` plugin (it fetches `pre[data-src]` URLs; the plugin itself never generates `data-src`, so it is only reachable by hand-written HTML).
 
 ## 6. Plain-text editor specifics: code DONE, needs a real-site check
 Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection replace, escaping, options, default language, empty code, reopening the dialog 3 times inserts once); **not yet tested in a real WordPress admin**.
@@ -75,6 +82,6 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 8. `php -l` on all files; run PHPCS with `WordPress` + `PHPCompatibilityWP` rulesets; Plugin Check plugin.
 
 ## Suggested order
-1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. ~~Section 4~~ done (except i18n), 5. Section 5 (Prism refresh), 6. metadata + tests.
+1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. ~~Section 4~~ done (except i18n), 5. ~~Section 5 (Prism refresh)~~ done, 6. metadata (§1) + tests (§7).
 
 Do these as small commits, one section per commit.
