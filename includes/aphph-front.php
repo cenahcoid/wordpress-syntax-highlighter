@@ -231,7 +231,8 @@ class Aphph_Front
 			$open_tag = $new_pre_tag . '<code class="' . esc_attr($codetag_class) . '">';
 			$content = preg_replace_callback('/(' . preg_quote($pre_tag, '/') . ')(.*)(<\s*\/pre\s*>)/isU',
 									function ($m) use ($open_tag) {
-										return $open_tag . $m[2] . '</code></pre>';
+										// A browser ignores one newline right after <pre>; with <code> in between it would show as an empty first line
+										return $open_tag . preg_replace('/^\r?\n/', '', $m[2], 1) . '</code></pre>';
 									},
 									$content);
 		}

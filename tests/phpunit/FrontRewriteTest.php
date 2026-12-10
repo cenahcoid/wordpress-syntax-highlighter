@@ -95,6 +95,26 @@ class FrontRewriteTest extends Aphph_TestCase {
 		$this->assertStringContainsString( '<code class="language-php">' . $code . '</code></pre>', $html );
 	}
 
+	/** A browser drops ONE newline right after <pre>; once <code> sits in between it would show as an empty first line. */
+	public function test_one_leading_newline_after_the_pre_tag_is_dropped_like_a_browser_does() {
+		$this->assertSame(
+			'<pre class="aphph-container line-numbers"><code class="language-shell">first' . "\n" . 'second</code></pre>',
+			$this->rewrite( "<pre class=\"lang:shell\">\nfirst\nsecond</pre>" )
+		);
+		$this->assertStringContainsString( '<code class="language-shell">first', $this->rewrite( "<pre class=\"lang:shell\">\r\nfirst</pre>" ), 'CRLF too' );
+	}
+
+	public function test_only_one_leading_newline_is_dropped_so_intentional_blank_lines_stay() {
+		$html = $this->rewrite( "<pre class=\"lang:shell\">\n\nfirst</pre>" );
+
+		$this->assertStringContainsString( '<code class="language-shell">' . "\n" . 'first', $html );
+	}
+
+	public function test_code_without_a_leading_newline_is_untouched() {
+		$this->assertStringContainsString( '<code class="language-shell">first', $this->rewrite( '<pre class="lang:shell">first</pre>' ) );
+		$this->assertStringContainsString( '<code class="language-shell">  indented', $this->rewrite( '<pre class="lang:shell">  indented</pre>' ) );
+	}
+
 	public function test_several_blocks_are_rewritten_independently() {
 		$html = $this->rewrite( "<p>a</p><pre class=\"lang:php\">1</pre>\n<p>b</p><pre class=\"lang:css gutter:false\">2</pre>" );
 
