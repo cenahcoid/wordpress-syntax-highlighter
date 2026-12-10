@@ -1,25 +1,70 @@
-# APH PRISM HIGHLIGHTER
-Bringing prism syntax highlighter into Wordpress easily
+# APH Prism Highlighter
 
-Prism is one of the most popular syntax highlighters that widely used by a lot of blog or websites, some of them are popular websites, such as Mozilla, drupal, and SitePoint.
+Prism.js syntax highlighting for WordPress, built for **classic themes that use the plain-text ("Text"/Quicktags) post editor**.
 
-One reason why a lot of websites prefer to use this highlighter is because it's ability to do custom builds of the language highlighter and plugins you want to be used
+> **Compatibility target: WordPress 7.2.** The plugin was written in 2016–2017 (v1.2, tested up to WP 4.7). Making it work on 7.2 is in progress; see [UPGRADE.md](UPGRADE.md) for the audit, known breakages, and the checklist. Until that checklist is done, treat 7.2 support as *targeted, not verified*.
 
-This plugin helps you to do all of those tasks and bring this code highlighter to your WordPress easily, provided with many features and user-friendly GUI, make it handy and easy to use.
+## Who this is for
 
-** Features. **
+| Setup | Supported? |
+|---|---|
+| Classic theme + plain-text editor (Classic Editor plugin / block editor disabled, Visual mode off) | **Yes. This is the primary target.** |
+| Quicktags toolbar button ("APH Prism") on post/page and admin comment screens | **Yes** |
+| Gutenberg block editor / Code block | No. Not a goal. |
+| TinyMCE Visual mode | Legacy code is kept but is not the focus and is not tested for 7.2 |
 
-Simple and easy to use
-All possible syntax languages
-Full GUI, don't need to hardcode parameters
-Easy to make a custom build. Choose your own language, theme, and some plugins easily
-Custom container max-height. Useful when displaying long code.
-Easy to add custom CSS. Useful for responsive design.
-Easy to edit code that has been written in tinyMCE text editor (screenshot 4)
-Write and Edit code in place. The textarea of code editor, support tab, and back tab, so you can directly edit or write your code, rather than switch back to your code editor.
-Load script on demand, load javascript and CSS file of prism highlighter only when needed
-Ability to override global options and use individual options for each code block
-Support TinyMCE Visual mode and Text Mode (Quick Tags), it also supports the Quick tags used in the admin comment page (screenshot 5)
-Use similar pattern with APH Syntax Highlighter and Crayon Syntax Highlighter plugins, so your code will still work using those plugins
+## Features
 
-Screenshot: https://wordpress.org/plugins/aph-prism-highlighter/screenshots/
+- Prism.js with ~100 languages, 8 themes, custom build (only the languages you choose are shipped to visitors)
+- Assets are loaded only on single posts that actually contain a highlighted `<pre>`
+- Insert dialog (Quicktags button) with language, highlighted lines, extra class, line-number override
+- Per-block options override the global ones; line numbers, line highlight, auto-links, show-language, show-invisibles
+- Max height and custom CSS for the code container
+- Tab / Shift+Tab support inside the code textarea
+- Markup is compatible with APH Syntax Highlighter and Crayon (`<pre class="lang:php ...">`)
+
+## Installation
+
+1. Copy this folder to `wp-content/plugins/aph-prism-highlighter/` (the folder name matters, it is hard-coded in `includes/aphph-config.php`).
+2. Activate it, then open **Settings → Prism Highlighter** and choose languages, theme and options.
+3. Make sure the web server can write to `wp-content/uploads/` (the compiled `aphph/aphph-prism-<token>.js|css` goes there).
+
+## Usage
+
+In the post editor's **Text** tab click the **APH Prism** quicktag, paste your code, pick a language and Insert. The plugin emits HTML-escaped code inside:
+
+```html
+<pre class="lang:php mark:2,4-6 gutter:true start:10 class:my-class">...escaped code...</pre>
+```
+
+At render time the `<pre>` is rewritten to `<pre class="aphph-container ..."><code class="language-php">…</code></pre>`.
+
+| Token | Meaning |
+|---|---|
+| `lang:<id>` | Prism language id (`php`, `javascript`, `adddarkplain`, `addlightplain`, …) |
+| `mark:1,3-5` | Highlight lines (disables line numbers for that block) |
+| `gutter:true|false` | Override line numbers |
+| `start:N` | First line number |
+| `class:foo` | Extra class on the `<pre>` |
+
+## Layout
+
+```
+aph-prism-highlighter.php   bootstrap (admin vs. front)
+uninstall.php               removes options + uploads/aphph
+includes/aphph-config.php   constants (option names, paths)
+includes/aphph-admin.php    settings page, defaults, update check
+includes/aphph-admin-editor.php  Quicktags dialog + (legacy) TinyMCE button
+includes/aphph-build.php    concatenates chosen Prism files into uploads/aphph
+includes/aphph-front.php    detects <pre class="lang:..">, enqueues build, rewrites markup
+includes/prism/             vendored Prism (old version, see UPGRADE.md)
+js/ css/                    admin UI assets
+```
+
+## Development notes for AI assistants
+
+Project instructions live in [CLAUDE.md](CLAUDE.md), [.clinerules/](.clinerules/) (Cline) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (Copilot). Keep them in sync.
+
+## License
+
+GPLv2 or later, see [LICENSE](LICENSE). Original author: Agus Prawoto Hadi.
