@@ -16,6 +16,7 @@ WordPress plugin (PHP + jQuery, no build step) that bundles Prism.js. Target: **
 - Never change the saved shortcode-like format `lang:php mark:1,3 gutter:true start:5 class:foo`.
 - Don't edit `includes/prism/**` (vendored Prism 1.30.0, refresh with `tools/update-prism.sh`) or `js/taboverride/**`. Language data comes from `includes/prism/components.json` via `includes/aphph-prism.php`; don't hard-code language lists.
 - Don't suggest block-editor code, npm tooling, or Composer unless asked.
+- Releases: pushing `release/YYYY.MM.DD` runs `.github/workflows/release.yml` (version check, PHP lint, zip via `git archive`, GitHub Release). Exclude dev-only files in `.gitattributes`.
 
 ## Known problems (don't copy these patterns)
 `join($array, ' ')` in `includes/aphph-front.php`; undefined `$list` / `$lang_key` in `includes/aphph-admin.php`; `#aphsh-*` selectors and stacked click handlers in `js/aphph-admin-editor.js`; unsanitized `$_POST` in `ajax_dismiss_notice`; unescaped regex built from `$pre_tag`.

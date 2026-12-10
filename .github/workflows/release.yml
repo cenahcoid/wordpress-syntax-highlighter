@@ -1,0 +1,155 @@
+name: Release
+
+# Push to a branch named release/YYYY.MM.DD  ->  lint, build the plugin zip, publish a GitHub Release tagged YYYY.MM.DD.
+# Pushing again to the same branch replaces that day's release and tag so they always match the branch tip.
+on:
+  push:
+    branches:
+      - 'release/[0-9][0-9][0-9][0-9].[0-9][0-9].[0-9][0-9]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLUGIN_SLUG: aph-prism-highlighter
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        php: ['8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - name: php -l on every plugin file
+        run: |
+          # includes/prism is vendored (JS/CSS only) and has no PHP
+          git ls-files -z -- '*.php' | xargs -0 -n1 php -l > /dev/null
+          echo "Linted $(git ls-files -- '*.php' | wc -l) PHP files on PHP ${{ matrix.php }}"
+
+  release:
+    name: Build zip and publish release
+    needs: lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate the release date from the branch name
+        run: |
+          TAG="${BRANCH#release/}"
+          # The branch filter only checks the shape, this checks it is a real calendar date
+          if [ "$(date -u -d "${TAG//./-}" +%Y.%m.%d 2>/dev/null)" != "$TAG" ]; then
+            echo "::error::'$TAG' is not a valid date (expected release/YYYY.MM.DD)"
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Check that the version is the same in all three places
+        run: |
+          HEADER=$(sed -n 's/^[[:space:]]*\*[[:space:]]*Version:[[:space:]]*//p' "$PLUGIN_SLUG.php" | head -n1 | tr -d '\r ')
+          CONSTANT=$(sed -n "s/.*define *( *'APHPH_PLUGIN_VERSION' *, *'\([^']*\)'.*/\1/p" includes/aphph-config.php | head -n1)
+          STABLE=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | head -n1 | tr -d '\r ')
+          echo "plugin header : $HEADER"
+          echo "constant      : $CONSTANT"
+          echo "readme.txt    : $STABLE"
+          if ! [[ "$HEADER" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::Could not read a valid version from the plugin header ('$HEADER')"
+            exit 1
+          fi
+          if [ "$HEADER" != "$CONSTANT" ] || [ "$HEADER" != "$STABLE" ]; then
+            echo "::error::Version mismatch: header=$HEADER constant=$CONSTANT readme.txt=$STABLE"
+            exit 1
+          fi
+          echo "VERSION=$HEADER" >> "$GITHUB_ENV"
+
+          # Non-blocking reminders about stale metadata
+          TESTED=$(sed -n 's/^Tested up to:[[:space:]]*//p' readme.txt | head -n1 | tr -d '\r ')
+          if [ -z "$TESTED" ] || [ "${TESTED%%.*}" -lt 6 ] 2>/dev/null; then
+            echo "::warning file=readme.txt::'Tested up to' is '$TESTED'. Update it before publishing (UPGRADE.md section 1)."
+          fi
+          if ! grep -q '^Requires PHP:' readme.txt; then
+            echo "::warning file=readme.txt::'Requires PHP' is missing from readme.txt (UPGRADE.md section 1)."
+          fi
+
+      - name: Build the zip with git archive
+        run: |
+          mkdir -p dist
+          ZIP="$PLUGIN_SLUG-$VERSION.zip"
+          # .gitattributes export-ignore decides what is left out; the folder inside the zip is the plugin slug
+          git archive --format=zip -9 --prefix="$PLUGIN_SLUG/" -o "dist/$ZIP" HEAD
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+          ls -l "dist/$ZIP"
+
+      - name: Smoke-test the zip
+        run: |
+          rm -rf /tmp/unzipped && mkdir /tmp/unzipped
+          unzip -q "dist/$ZIP" -d /tmp/unzipped
+          ROOT="/tmp/unzipped/$PLUGIN_SLUG"
+
+          # Plugin header in the main file, at the folder root
+          grep -q "^ \* Version: $VERSION" "$ROOT/$PLUGIN_SLUG.php" || { echo "::error::main file missing or wrong version"; exit 1; }
+          grep -q "^ \* Plugin Name:" "$ROOT/$PLUGIN_SLUG.php" || { echo "::error::Plugin Name header missing"; exit 1; }
+
+          # Must be there
+          for f in uninstall.php readme.txt LICENSE includes/aphph-prism.php includes/prism/components.json \
+                   includes/prism/components/prism-core.min.js js/taboverride/taboverride.min.js css/icomoon/style.css; do
+            [ -f "$ROOT/$f" ] || { echo "::error::missing from zip: $f"; exit 1; }
+          done
+
+          # Must not be there
+          for f in .git .github .gitattributes .clinerules CLAUDE.md UPGRADE.md README.md tools css/icomoon/demo-files css/icomoon/selection.json; do
+            [ ! -e "$ROOT/$f" ] || { echo "::error::should not be in zip: $f"; exit 1; }
+          done
+
+          # Only one top-level folder
+          [ "$(unzip -Z1 "dist/$ZIP" | cut -d/ -f1 | sort -u)" = "$PLUGIN_SLUG" ] || { echo "::error::zip has more than one top-level entry"; exit 1; }
+
+          # The shipped copy must lint on its own
+          find "$ROOT" -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "Zip OK: $(unzip -Z1 "dist/$ZIP" | grep -vc '/$') files"
+
+      - name: Publish the GitHub Release
+        run: |
+          # Replace an earlier release or a stray tag for the same day, so the release always matches the branch tip
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$REPO" --cleanup-tag --yes
+          elif gh api "repos/$REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            gh api -X DELETE "repos/$REPO/git/refs/tags/$TAG"
+          fi
+
+          gh release create "$TAG" "dist/$ZIP" \
+            --repo "$REPO" \
+            --target "$GITHUB_SHA" \
+            --title "$TAG (plugin $VERSION)" \
+            --notes "APH Prism Highlighter **$VERSION**, built from \`$BRANCH\` at $GITHUB_SHA.
+
+          Install: WordPress admin → Plugins → Add New → Upload Plugin → choose \`$ZIP\`."
+
+      - name: Keep the zip as a workflow artifact too
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.ZIP }}
+          path: dist/${{ env.ZIP }}
+          if-no-files-found: error

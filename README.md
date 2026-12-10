@@ -25,7 +25,7 @@ Prism.js syntax highlighting for WordPress, built for **classic themes that use 
 
 ## Installation
 
-1. Copy this folder to `wp-content/plugins/aph-prism-highlighter/` (the folder name matters, it is hard-coded in `includes/aphph-config.php`).
+1. Copy this folder to `wp-content/plugins/aph-prism-highlighter/`, or upload a release zip under **Plugins → Add New → Upload Plugin**.
 2. Activate it, then open **Settings → Prism Highlighter** and choose languages, theme and options.
 3. Make sure the web server can write to `wp-content/uploads/` (the compiled `aphph/aphph-prism-<token>.js|css` goes there).
 
@@ -61,6 +61,15 @@ includes/aphph-prism.php    language list, dependencies and load order (from com
 includes/prism/             vendored Prism 1.30.0 (refresh: tools/update-prism.sh)
 js/ css/                    admin UI assets
 ```
+
+## Releasing
+
+Push a branch named `release/YYYY.MM.DD` (for example `release/2026.12.11`). `.github/workflows/release.yml` then:
+
+1. checks the version is identical in the plugin header, `APHPH_PLUGIN_VERSION` and the `readme.txt` stable tag,
+2. runs `php -l` on PHP 8.1 to 8.4,
+3. builds `aph-prism-highlighter-<version>.zip` with `git archive` (dev-only files are excluded in `.gitattributes`),
+4. publishes a GitHub Release tagged `YYYY.MM.DD` with the zip attached. Pushing again to the same branch replaces that day's release.
 
 ## Development notes for AI assistants
 

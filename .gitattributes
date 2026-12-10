@@ -1,0 +1,15 @@
+# Files that stay in the repository but are NOT shipped in the plugin zip.
+# `git archive` (used by .github/workflows/release.yml) honours export-ignore.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/.github export-ignore
+/.clinerules export-ignore
+/CLAUDE.md export-ignore
+/UPGRADE.md export-ignore
+/README.md export-ignore
+/tools export-ignore
+
+# IcoMoon: the plugin loads css/icomoon/style.css and fonts/, the rest is the generator's demo and project file
+/css/icomoon/demo-files export-ignore
+/css/icomoon/selection.json export-ignore
+"/css/icomoon/Read Me.txt" export-ignore
