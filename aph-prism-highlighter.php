@@ -2,7 +2,7 @@
 /**
  * Plugin Name: APH Prism Syntax Highlighter
  * Description: Bringing Prism Syntax Highlighter (Prismjs.com) into Wordpress easily, please go to <a href="options-general.php?page=aph-prism-highlighter" target="_blank">Settings &raquo; Prism Highlighter</a> to change some options, or you can leave it as is.
- * Version: 1.3.0
+ * Version: 2026.12.10
  * Requires PHP: 8.3
  * Author: Agus Prawoto Hadi
  * Author URI: http://www.webdevzoom.com

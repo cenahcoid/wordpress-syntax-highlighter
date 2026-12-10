@@ -3,7 +3,7 @@ Contributors: agusph
 Tags: prism, syntax, highlighter, syntax highlighter
 Requires at least: 3.5
 Tested up to: 4.7
-Stable tag: 1.3.0
+Stable tag: 2026.12.10
 Requires PHP: 8.3
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -52,6 +52,15 @@ This new button also can be found at the quick tags of comment editor in the Adm
 4. Quick Tags in the admin edit comments page
 
 == Changelog ==
+
+= 2026.12.10 =
+
+* Versions are now dates (YYYY.MM.DD). Settings from 1.2 and 1.3.0 are kept; nothing to do after updating
+* Requires PHP 8.3 or newer (tested on 8.3, 8.4 and 8.5)
+* Fixed: the settings page stopped with a fatal error while drawing the Default Language list
+* Fixed: code in comments was not highlighted on block themes
+* Fixed: an empty first line was shown when the code started on a new line after the opening pre tag
+* Automated tests (PHPUnit and Playwright) and a release pipeline were added
 
 = 1.3.0 =
 

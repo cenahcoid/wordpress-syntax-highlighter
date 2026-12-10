@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-WordPress plugin **APH Prism Highlighter** (v1.2, 2017). Goal: support **WordPress 7.2** for a **classic theme using the plain-text post editor** (Quicktags). Not Gutenberg, not Code block. TinyMCE Visual-mode support was removed on purpose; do not re-add it.
+WordPress plugin **APH Prism Highlighter** (2017 original, now calendar-versioned). Goal: support **WordPress 7.2** for a **classic theme using the plain-text post editor** (Quicktags). Not Gutenberg, not Code block. TinyMCE Visual-mode support was removed on purpose; do not re-add it.
 
 Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order. WordPress 7.2 specifics (min PHP, API changes) were not verified, check official release notes instead of assuming.
 
@@ -17,7 +17,7 @@ Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order
 - Use WordPress APIs (`plugin_dir_path`, `wp_mkdir_p`, Settings API, `wp_enqueue_*` with array deps and real versions). No `?rand=time()` cache-busting.
 - Don't hand-edit `includes/prism/**`; it is vendored Prism 1.30.0. Update with `tools/update-prism.sh [version]`. Language titles, dependencies and load order come from `includes/prism/components.json` through `includes/aphph-prism.php`; never hard-code a language list.
 - Don't add Gutenberg/block code or build tooling unless asked. Plain PHP + jQuery, no npm.
-- Version in three places: plugin header, `APHPH_PLUGIN_VERSION`, `readme.txt` stable tag. Keep README.md and readme.txt features in sync.
+- Version in three places: plugin header, `APHPH_PLUGIN_VERSION`, `readme.txt` stable tag (plus a changelog entry). Versions are **calendar dates `YYYY.MM.DD`** like the release branches; never go back to 1.x (`version_compare` would sort it below 2026.x; a test enforces the format). The `'1.3.0'` check in `Aphph_Admin::check_update` is a migration threshold, not the current version. Keep README.md and readme.txt features in sync.
 - Small commits, one UPGRADE.md section per commit. Tick the checkbox in UPGRADE.md when done.
 - Release: push a branch named `release/YYYY.MM.DD`. `.github/workflows/release.yml` checks the three versions match, lints PHP 8.3-8.5, builds `aph-prism-highlighter-<version>.zip` with `git archive` and publishes a GitHub Release tagged `YYYY.MM.DD`. Files kept out of the zip are listed in `.gitattributes` (`export-ignore`); add new dev-only files there.
 

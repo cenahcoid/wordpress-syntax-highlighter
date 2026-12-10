@@ -2,7 +2,7 @@
 
 Prism.js syntax highlighting for WordPress, built for **classic themes that use the plain-text ("Text"/Quicktags) post editor**.
 
-> **Compatibility target: WordPress 7.2.** The plugin was written in 2016–2017 (v1.2, tested up to WP 4.7). Making it work on 7.2 is in progress; see [UPGRADE.md](UPGRADE.md) for the audit, known breakages, and the checklist. Until that checklist is done, treat 7.2 support as *targeted, not verified*.
+> **Compatibility target: WordPress 7.2.** The plugin was written in 2016–2017 (1.2, tested up to WP 4.7; versions are dates since 2026.12.10). Making it work on 7.2 is in progress; see [UPGRADE.md](UPGRADE.md) for the audit, known breakages, and the checklist. Until that checklist is done, treat 7.2 support as *targeted, not verified*.
 
 ## Who this is for
 

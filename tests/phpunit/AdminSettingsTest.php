@@ -199,6 +199,23 @@ class AdminSettingsTest extends Aphph_TestCase {
 		$this->assertSame( 'css', get_option( APHPH_OPTION )['default-lang'] );
 	}
 
+	public function test_updating_from_1_3_0_only_stores_the_new_version() {
+		update_option( APHPH_OPTION_VERSION, '1.3.0' );
+		$options = $this->default_options( array( 'lang-used' => array( 'core', 'jade' ), 'token' => '1700000013' ) );
+		$this->admin_with( $options )->check_update();
+
+		$this->assertSame( $options, get_option( APHPH_OPTION ), 'the 1.3.0 migration does not run again' );
+		$this->assertSame( APHPH_PLUGIN_VERSION, get_option( APHPH_OPTION_VERSION ) );
+		$this->assertFileDoesNotExist( $this->build_dir() . '/aphph-prism-1700000013.js', 'no rebuild either' );
+	}
+
+	public function test_calendar_versions_sort_above_every_semver_release_and_in_date_order() {
+		$this->assertSame( 1, version_compare( APHPH_PLUGIN_VERSION, '1.3.0' ) );
+		$this->assertSame( 1, version_compare( APHPH_PLUGIN_VERSION, '1.2' ) );
+		$this->assertSame( 1, version_compare( '2026.12.10', '2026.12.9' ), 'day 10 is after day 9' );
+		$this->assertSame( 1, version_compare( '2027.1.5', '2026.12.31' ) );
+	}
+
 	public function test_a_fresh_install_does_not_run_the_upgrade() {
 		delete_option( APHPH_OPTION_VERSION );
 		$options = $this->default_options( array( 'token' => '1700000012', 'lang-used' => array( 'core', 'jade' ) ) );

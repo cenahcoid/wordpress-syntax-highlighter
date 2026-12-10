@@ -84,6 +84,12 @@ jobs:
           fi
           echo "VERSION=$HEADER" >> "$GITHUB_ENV"
 
+          # Versions are dates now: remind when the plugin version is not the release date (zeros ignored: 2026.12.09 = 2026.12.9)
+          norm() { echo "$1" | sed -E 's/(^|\.)0+([0-9])/\1\2/g'; }
+          if [ "$(norm "$HEADER")" != "$(norm "$TAG")" ]; then
+            echo "::warning::Plugin version $HEADER differs from the release date $TAG. Bump the version first if this is a new release."
+          fi
+
           # Non-blocking reminders about stale metadata
           TESTED=$(sed -n 's/^Tested up to:[[:space:]]*//p' readme.txt | head -n1 | tr -d '\r ')
           if [ -z "$TESTED" ] || [ "${TESTED%%.*}" -lt 6 ] 2>/dev/null; then

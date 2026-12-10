@@ -32,7 +32,7 @@ class ProjectRulesTest extends WP_UnitTestCase {
 		$this->assertSame( 1, preg_match( '/^\s*\*\s*Version:\s*(\S+)/m', $main, $header ) );
 		$this->assertSame( 1, preg_match( '/^Stable tag:\s*(\S+)/m', $readme, $stable ) );
 
-		$this->assertMatchesRegularExpression( '/^\d+\.\d+(\.\d+)?$/', $header[1] );
+		$this->assertMatchesRegularExpression( '/^\d{4}\.(0?[1-9]|1[0-2])\.(0?[1-9]|[12]\d|3[01])$/', $header[1], 'calendar version YYYY.MM.DD (1.x would sort below 2026.x forever)' );
 		$this->assertSame( $header[1], APHPH_PLUGIN_VERSION, 'plugin header vs APHPH_PLUGIN_VERSION' );
 		$this->assertSame( $header[1], $stable[1], 'plugin header vs readme.txt Stable tag' );
 		$this->assertStringContainsString( '= ' . $header[1] . ' =', $readme, 'readme.txt has a changelog entry for this version' );
