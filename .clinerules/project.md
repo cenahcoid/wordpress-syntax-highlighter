@@ -14,6 +14,7 @@ Start by reading `UPGRADE.md` (audit, checklist, order) and `CLAUDE.md` (archite
 - Release by pushing a branch `release/YYYY.MM.DD`: `.github/workflows/release.yml` builds the zip from `git archive`; dev-only files are excluded in `.gitattributes`.
 
 ## Must not
+- Rename the plugin, its slug or the `aphph_`/`aphph-` prefix: the rename is undecided, see `REFACTOR.md` and `ROADMAP.md`.
 - Add Gutenberg/block code, npm/build tooling, or new dependencies without being asked.
 - Rename option keys (`aphph_options`, `aphph_phdata`, ...) or the plugin folder name without a migration.
 - Claim WP 7.2 is verified unless you ran it: `tests/run.sh phpunit`, `tests/run.sh phpunit-ms` and `tests/run.sh e2e` (Docker, see `tests/README.md`). PHPCS and Plugin Check are not set up yet.

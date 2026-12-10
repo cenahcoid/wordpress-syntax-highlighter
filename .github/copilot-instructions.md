@@ -9,6 +9,7 @@ WordPress plugin (PHP + jQuery, no build step) that bundles Prism.js. Target: **
 - Options: `aphph_options`, `aphph_phdata`, `aphph_plugin_version`, `aphph_notice`.
 
 ## Conventions
+- Rename/refactor is undecided (`REFACTOR.md`, `ROADMAP.md`): don't rename the plugin, slug or the `aphph_`/`aphph-` prefix unasked.
 - Tabs for indentation, `Aphph_` class prefix, `aphph_`/`APHPH_` prefixes for options, constants, handles, CSS ids/classes.
 - PHP 8.x-compatible: `implode(' ', $arr)`, guard array indexes, no `<?=`, no error suppression. Add `if ( ! defined( 'ABSPATH' ) ) exit;`.
 - Escape output (`esc_html`, `esc_attr`, `esc_url`, `wp_json_encode`); sanitize input; verify nonce and `current_user_can()` for admin/AJAX actions.

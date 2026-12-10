@@ -125,7 +125,7 @@ jobs:
           done
 
           # Must not be there
-          for f in .git .github .gitattributes .clinerules CLAUDE.md UPGRADE.md README.md tools tests css/icomoon/demo-files css/icomoon/selection.json; do
+          for f in .git .github .gitattributes .clinerules CLAUDE.md UPGRADE.md README.md ROADMAP.md REFACTOR.md tools tests css/icomoon/demo-files css/icomoon/selection.json; do
             [ ! -e "$ROOT/$f" ] || { echo "::error::should not be in zip: $f"; exit 1; }
           done
 

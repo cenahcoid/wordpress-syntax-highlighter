@@ -109,7 +109,7 @@ class ProjectRulesTest extends WP_UnitTestCase {
 	public function test_release_zip_excludes_are_declared() {
 		$attributes = file_get_contents( APHPH_TESTS_PLUGIN_DIR . '/.gitattributes' );
 
-		foreach ( array( '/.github', '/tests', '/tools', '/CLAUDE.md', '/UPGRADE.md', '/README.md', '/.clinerules' ) as $path ) {
+		foreach ( array( '/.github', '/tests', '/tools', '/CLAUDE.md', '/UPGRADE.md', '/README.md', '/ROADMAP.md', '/REFACTOR.md', '/.clinerules' ) as $path ) {
 			$this->assertMatchesRegularExpression( '#^' . preg_quote( $path, '#' ) . '\s+export-ignore$#m', $attributes, "$path must be export-ignored" );
 		}
 	}
