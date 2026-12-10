@@ -405,7 +405,7 @@ class Aphph_Admin
 				continue;
 			
 			$selected = $this->get_option('default-lang') == $lang ? ' selected="selected"' : '';
-			echo '<option value="'.esc_attr($lang).'"' . $selected . '>' . esc_htmlAphph_Prism::title($lang) . '</option>';
+			echo '<option value="'.esc_attr($lang).'"' . $selected . '>' . esc_html(Aphph_Prism::title($lang)) . '</option>';
 		}
 		echo '</select>
 				<p class="description">Default language in the code editor\'s drop down menu</p>';

@@ -8,7 +8,7 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] `aph-prism-highlighter.php` header: add `Requires at least`, `Requires PHP`, `Tested up to`, `License`, `Text Domain`; (`Version` and `APHPH_PLUGIN_VERSION` are already 1.3.0.)
 - [ ] `readme.txt`: `Requires at least`, `Tested up to: 7.2`, `Requires PHP` (the 1.3.0 changelog entry and stable tag are done). Keep in sync with README.md.
 
-## 2. PHP 8.x fatals / errors: DONE (checked with `php -l` and a stubbed smoke test on PHP 8.4; not yet run inside WordPress)
+## 2. PHP 8.x fatals / errors: DONE (checked with `php -l` and a stubbed smoke test on PHP 8.4; later run in WordPress 7.2 via Docker, see end of file)
 - [x] `includes/aphph-front.php`: `join($array, ' ')` → `implode(' ', $array)` (this was the only real PHP 8 fatal). Also: guarded `$split[1]`, `$attr_class` (block skipped if no class), initialised `$codetag_class`, removed unused `$param_list`, `preg_quote` on the class/tag regexes, replaced the `preg_replace` that built the `<code>` wrapper with `preg_replace_callback` (code containing `$1`/`\1` was being mangled), guarded option reads.
 - [x] `includes/aphph-admin.php`: added `get_option()` helper and replaced unguarded `$this->options['x']` reads; removed undefined `$lang_key` in `option_language_list()`; removed unused `$this->options['options']`; `version_compare` in `check_update`; `<?=` → `<?php echo`; `key_exists` → `array_key_exists`.
 - [x] `includes/aphph-build.php`: guarded `lang-used`, `max-height`, `add-css`, `add-css-value`.
@@ -17,7 +17,7 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - Corrections to the first audit: `$list` in the Additional CSS select **is** defined; `<?=` is not a PHP 8 error (changed anyway); `Aphph_Admin::build_files()` **does exist** (wrapper around `Aphph_Build`). The `updated_option` rebuild-on-any-option problem is real, see §4.
 - Still open from this section: `ABSPATH` guards (do with §3), and the `@` suppressions in `aphph-build.php` (`@$options[...]`) are harmless but can be cleaned up.
 
-## 3. Security hardening: DONE except one open verification (checked with `php -l` and stubbed tests on PHP 8.4; not yet run inside WordPress)
+## 3. Security hardening: DONE (stub tests on PHP 8.4, then verified in WordPress 7.2 via Docker, see end of file)
 - [x] `ajax_dismiss_notice`: `check_ajax_referer`, `manage_options` capability check, `isset` + `wp_unslash` + `sanitize_text_field`; removed the pointless unauthenticated `wp_ajax_nopriv_` registration.
 - [x] `submit_validation`: rewritten as a whitelist. `lang-used` must be known languages (core always first, unique), `theme` must be a known theme, `default-lang` must be a used non-core language, numbers via `absint`, flags are 0/1, `class` limited to `[A-Za-z0-9_- ]`, `add-css-value` passed through `wp_strip_all_tags`. "Restore to Defaults" still works. Requires `manage_options`.
 - [x] Output escaping in the settings page and the editor dialog (`esc_attr`, `esc_html`, `esc_textarea`); the options JSON in the hidden `#aphph-json-user-options` span now uses `esc_html( wp_json_encode() )` (it was raw `json_encode`, so a `</span>` in the saved CSS could break out of the span). The JS reads it with `.text()`, so behavior is unchanged.
@@ -26,10 +26,10 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [x] Build: `wp_mkdir_p()` instead of `mkdir(…, 0777)`, language ids and theme name must match `^[a-z0-9-]+$` before being used in file paths, token is digits only, an `index.php` guard file is written into `uploads/aphph/`.
 - [x] `ABSPATH` guard in every plugin PHP file; the two Prism generator scripts (`includes/prism/generate_*.php`, which write files and were web-reachable) now exit unless run from the CLI. `uninstall.php` already checks `WP_UNINSTALL_PLUGIN`.
 - [x] Quicktag dialog: `title` attribute is HTML-escaped (the field does not currently exist in the dialog, so this is defense in depth).
-- [ ] **Still to verify in a real site:** the front-end rewrite keeps every other attribute of the original `<pre>` tag untouched (by design). Confirm that comments from low-privilege users are stripped by WordPress's `wp_kses` (including the `class` attribute, which would mean commenters can't trigger highlighting at all) so no `on*` attributes can arrive. If that doesn't hold, rebuild the `<pre>` tag from a whitelist instead of reusing the original.
+- [x] Verified on WordPress 7.2 / PHP 8.3 (Docker): the front-end rewrite keeps other attributes of the `<pre>` tag by design, but `wp_kses` already strips `on*` attributes for authors/contributors (no `unfiltered_html`), and anonymous commenters lose `<pre>` entirely (not in the default comment allowlist). Admins/editors keep `on*` attributes, which is normal WordPress trust. No whitelist rebuild needed.
 - Known remaining: `add-css-value` is only tag-stripped, not CSS-parsed; it is written to a public `.css` file by an administrator (`manage_options`), which is acceptable but worth documenting.
 
-## 4. WordPress API modernisation: mostly DONE (stub-tested on PHP 8.4, including activation with a renamed plugin folder; not yet run inside WordPress)
+## 4. WordPress API modernisation: DONE (stub-tested on PHP 8.4, then run in Docker on WordPress 7.2 / PHP 8.3 with `WP_DEBUG`; see "Docker test flight" at the end)
 - [x] Paths/URLs: `APHPH_PLUGIN_PATH/URL/BASENAME` now come from `plugin_dir_path/url` and `plugin_basename` of the real plugin file, so a renamed folder, symlink or different `WP_PLUGIN_DIR` works. `APHPH_PLUGIN_DIR_NAME` is now only the settings-page slug.
 - [x] Activation hook registered in the main plugin file (`aphph_activate_plugin`), not inside a class built with a guessed path. First activation now writes a fresh `token`, a `default-lang`, and builds the files immediately (the old `add_action('wp_head', …)` inside the activation request never ran).
 - [x] `updated_option` (every option on the site) → `update_option_aphph_options`: rebuild only when our own option changes.
@@ -42,7 +42,7 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - [ ] Settings page still uses a hand-written form + one sanitize callback instead of `add_settings_section/field`. Works on current WordPress; refactor only if desired.
 - [ ] Decide: highlight in feeds / REST / archive views with full content (currently singular views only).
 - [ ] Network activation on multisite only initialises the site it is run from; other sites self-initialise on first admin load via `check_update`, but default options are not created for them (front end then sees no token and does nothing). Verify.
-- [ ] Verify `edit_form_after_title` still prints the dialog on the WP 7.2 classic post screen.
+- [x] Verified (WP 7.2 + Classic Editor plugin, Text tab): `edit_form_after_title` prints the dialog, the **APH Prism** Quicktag appears and Insert writes `<pre class="lang:php">` into the textarea. Also verified in the admin comment reply box.
 
 ## 5. Front-end asset and Prism: DONE in code (bundled Prism 1.30.0; tested by running real Prism in jsdom; not yet in a browser/WordPress)
 - [x] Replaced the 2017 Prism snapshot with **Prism 1.30.0** using `tools/update-prism.sh` (re-run it with a version argument to update later; it rebuilds `includes/prism` from the official npm package). Only what the plugin can use is kept: all 297 language `*.min.js`, core, the 8 themes, 7 plugins (autolinker, file-highlight, line-highlight, line-numbers, show-invisibles, show-language, toolbar), `components.json`, `LICENSE` (MIT, Prism) and a `VERSION` file. Removed the demo `index.html` pages, unused plugins, un-minified sources, `components.js`, `components-list.txt`, `themes-list.txt`, `generate_*.php`. `includes/prism` went from ~244 component files + demos to 1.5 MB.
@@ -68,7 +68,7 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 - [x] Dialog on the admin comments screen was echoed on `current_screen` (before any HTML was sent); now printed on `admin_footer`.
 - [x] Editor script is enqueued with `array('jquery','quicktags','aphph-taboverride')`, the plugin version, and in the footer (also ticks that part of §4).
 - [ ] Verify in WP 7.2: the "APH Prism" button appears on the Text tab (post/page and Classic Editor), and on the admin Comments reply/edit quicktags.
-- [ ] Verify: authors without `unfiltered_html` keep `class="lang:…"` on save (kses may strip it; if so, a filter on `wp_kses_allowed_html` for `pre` is needed).
+- [x] Verified: authors/contributors keep `class="lang:… mark:… gutter:… start:… class:…"` on save; no `wp_kses_allowed_html` filter needed.
 - [x] TinyMCE-only code deleted (decision: delete): `js/aphph-tinymce.js`, `css/aphph-tinymce.css`, `css/aphph-tinymce-editor.css`, `js/img/aphph-button.png`, the `mce_*` filters, `aphph_button/add_buttons/register_buttons`, `aphph_tinymce_editor_css`, and the `content_save_pre` `clean_tag` filter (it only removed a class the TinyMCE script added). Also removed the bare `pre { … !important }` rule from `css/aphph-code-editor.css`, which restyled every `<pre>` on the post-editor and comments admin screens.
 
 ## 7. Test matrix (do before claiming 7.2 support)
@@ -85,3 +85,10 @@ Rewrote `js/aphph-admin-editor.js`. Tested in jsdom with jQuery 3 (selection rep
 1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. ~~Section 6 (editor bugs)~~ done in code, 4. ~~Section 4~~ done (except i18n), 5. ~~Section 5 (Prism refresh)~~ done, 6. metadata (§1) + tests (§7).
 
 Do these as small commits, one section per commit.
+
+## Docker test flight (WordPress 7.2, PHP 8.3, `WP_DEBUG` on)
+Throwaway stack: `wordpress:latest` + MariaDB + `wordpress:cli`, plugin mounted read-only, headless Chromium from the Playwright image. Passed: activation (1.3.0 build + `index.php` guard), settings page render and save (rebuild with new token, old files removed), adding Python/Ruby (highlighted, language label), front-end rewrite with `mark`/`gutter`/`start`/`class`, Quicktag + Insert on the Text tab and in the admin comment reply box, trusted comment rewrite (classic and block theme), kses behaviour per role, `debug.log` empty.
+Bugs found and fixed by this run:
+- `esc_htmlAphph_Prism::title(...)` typo in `Aphph_Admin::option_default_language()` made the settings page fatal. `php -l` and the stub tests missed it because it only fails at runtime.
+- `Aphph_Front::filter_comments()` depended on `match_comment` set in `wp_enqueue_scripts`, which has not run yet in block themes, so comments were not rewritten there. It now matches the text it is given.
+Not covered: the user's own theme, the 8 colour themes in a browser, multisite, PHPCS, Plugin Check.

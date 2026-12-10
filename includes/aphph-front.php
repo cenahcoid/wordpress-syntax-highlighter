@@ -78,14 +78,10 @@ class Aphph_Front
 	
 	public function filter_comments($comment)
 	{
-		if ($this->match_comment)
+		// Match on the text we are given: block themes render comments before wp_enqueue_scripts has run
+		if (is_singular() && preg_match_all($this->regex, $comment, $matches) && $matches[0])
 		{
-			preg_match_all($this->regex, $comment, $matches);
-			
-			if ($matches[0])
-			{
-				$comment = $this->alter_content($comment, $matches);
-			}
+			$comment = $this->alter_content($comment, $matches);
 		}
 		return $comment;
 	}
