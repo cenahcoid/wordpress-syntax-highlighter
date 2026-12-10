@@ -123,12 +123,12 @@ class Aphph_Front
 		$default_pretag_class = array('aphph-container');
 		$default_pretag_data = array();
 		
-		if ($this->options['class'])
+		if (!empty($this->options['class']))
 			$default_pretag_class['default'] = $this->options['class'];
 		
-		if ($this->options['gutter']) {
+		if (!empty($this->options['gutter'])) {
 			$default_pretag_class['line-number'] = 'line-numbers';
-			if ($this->options['start-number'] != 1)
+			if (isset($this->options['start-number']) && $this->options['start-number'] != 1)
 			{
 				$default_pretag_data['start-line-number'] = 'data-start="'.$this->options['start-number'].'"';
 			}
@@ -141,7 +141,10 @@ class Aphph_Front
 			$pretag_data = $default_pretag_data;
 			
 			// Get class value
-			preg_match('/class\s*=\s*[\"\']([^\"\']*)[\"\']/si', $pre_tag, $attr_class);
+			if (!preg_match('/class\s*=\s*[\"\']([^\"\']*)[\"\']/si', $pre_tag, $attr_class))
+					continue;
+				
+				$codetag_class = '';
 			
 			/**
 			 * Fix class value by removing space between : sign => lang :  php become lang:php
@@ -158,11 +161,9 @@ class Aphph_Front
 			{
 				$split = explode(':', $class_item);
 				$param = trim($split[0]);
-				$value = trim($split[1]);
+				$value = isset($split[1]) ? trim($split[1]) : '';
 				
-				// Used to compare with default options
-				$param_list[$param] = $param;
-				
+								
 				// language
 				if ($param == 'lang') {
 					if (strpos($value, 'add') !== false) {
@@ -213,22 +214,22 @@ class Aphph_Front
 				unset($pretag_class['line-number']);
 			}
 			
-			if(key_exists('mark', $pretag_data))
+			if(array_key_exists('mark', $pretag_data))
 				unset($pretag_class['line-number']);
 			
-			if(!key_exists('line-number', $pretag_class))
+			if(!array_key_exists('line-number', $pretag_class))
 				unset($pretag_data['start-line-number']);
 						
 			
 			// Add data- atttribute
 			if ($pretag_data) {
-				$new_pre_tag = preg_replace('/([^>]*)>/', '$1 ' . join($pretag_data, ' ') . '>', $new_pre_tag);
+				$new_pre_tag = preg_replace('/([^>]*)>/', '$1 ' . implode(' ', $pretag_data) . '>', $new_pre_tag);
 			}
 			
 			// Add class attribute
 			if ($pretag_class) {
-				$new_class = join($pretag_class, ' ');
-				$new_pre_tag = preg_replace('/'.$attr_class[1].'/', $new_class, $new_pre_tag);
+				$new_class = implode(' ', $pretag_class);
+				$new_pre_tag = preg_replace('/' . preg_quote($attr_class[1], '/') . '/', addcslashes($new_class, '\\$'), $new_pre_tag, 1);
 			} else {
 				// Remove class attribute
 				$new_pre_tag = preg_replace('/\s*class\s*=\s*[\"\'][^\"\']*[\"\']\s*/i', ' ', $new_pre_tag);
@@ -240,8 +241,11 @@ class Aphph_Front
 			/**
 			 * Bulid Code
 			*/
-			$content = preg_replace('/('.$pre_tag.')(.*)(<\s*\/pre\s*>)/isU', 
-									$new_pre_tag . '<code class="'.$codetag_class.'">$2</code></pre>',
+			$open_tag = $new_pre_tag . '<code class="' . esc_attr($codetag_class) . '">';
+			$content = preg_replace_callback('/(' . preg_quote($pre_tag, '/') . ')(.*)(<\s*\/pre\s*>)/isU',
+									function ($m) use ($open_tag) {
+										return $open_tag . $m[2] . '</code></pre>';
+									},
 									$content);
 		}
 		return $content;	

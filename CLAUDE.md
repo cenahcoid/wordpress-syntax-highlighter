@@ -12,7 +12,7 @@ Read [UPGRADE.md](UPGRADE.md) first: it lists known breakages and the work order
 
 ## Rules
 - Keep content-format backward compatible; never require users to re-edit posts.
-- Target modern PHP (8.x): no `join($array, $glue)`, no undefined indexes, no `<?=`, no `@` suppression, add `ABSPATH` guard to every PHP file.
+- Target modern PHP (8.x): no `join($array, $glue)` (fixed), no undefined indexes, no `<?=`, no `@` suppression, add `ABSPATH` guard to every PHP file.
 - Escape on output (`esc_*`), sanitize + capability/nonce check on input. The settings `add-css-value` and commenter-supplied `<pre>` are the riskiest surfaces.
 - Use WordPress APIs (`plugin_dir_path`, `wp_mkdir_p`, Settings API, `wp_enqueue_*` with array deps and real versions). No `?rand=time()` cache-busting.
 - Don't hand-edit `includes/prism/**`; it is vendored. Update by replacing from upstream and regenerating lists.

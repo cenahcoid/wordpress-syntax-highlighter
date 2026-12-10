@@ -20,7 +20,7 @@ class Aphph_Build {
 		
 		$scripts = '';
 		$addcss = '';
-		foreach ($options['lang-used'] as $lang) 
+		foreach ((array) (isset($options['lang-used']) ? $options['lang-used'] : array()) as $lang) 
 		{
 			$jsfile = $path . 'components' . APHPH_DS . 'prism-'.$lang.'.min.js';
 			if (file_exists($jsfile)) {
@@ -130,15 +130,15 @@ pre.aphph-adddarkplain {
 		// ADDITIONAL CSS
 		$prism_css .= $addcss;
 		
-		if ($options['max-height']){
+		if (!empty($options['max-height'])){
 			$prism_css .= "\r\n" . 
 			'pre.aphph-container {
 	max-height: '.$options['max-height'] .'px;	
 }';
 		}
 		
-		if ($options['add-css']) {
-			$prism_css .= "\r\n" . $options['add-css-value'];
+		if (!empty($options['add-css'])) {
+			$prism_css .= "\r\n" . (isset($options['add-css-value']) ? $options['add-css-value'] : '');
 		}
 		
 		$file_path = $build_path . APHPH_DS . 'aphph-prism-' . $token . '.css';

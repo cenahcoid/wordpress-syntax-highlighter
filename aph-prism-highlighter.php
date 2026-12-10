@@ -7,7 +7,7 @@
  * Author URI: http://www.webdevzoom.com
  */
 
-include 'includes/aphph-config.php';
+require_once __DIR__ . '/includes/aphph-config.php';
 
 if (is_admin())
 {
@@ -24,7 +24,6 @@ if (is_admin())
 	new Aphph_Admin_Editor();
 	
 } else {
-	include 'includes/aphph-front.php';
+	require_once __DIR__ . '/includes/aphph-front.php';
 	new Aphph_Front();
 }
-?>

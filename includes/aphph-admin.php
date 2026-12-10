@@ -192,6 +192,14 @@ class Aphph_Admin
 		add_action( 'wp_ajax_aphph-dismiss-notice', array($this, 'ajax_dismiss_notice') );
     }
 	
+	/**
+	 * Read a saved option without PHP 8 undefined-index warnings.
+	 */
+	private function get_option($key, $default = null)
+	{
+		return is_array($this->options) && array_key_exists($key, $this->options) ? $this->options[$key] : $default;
+	}
+	
 	public function ajax_no_priv()
 	{
 		// echo 'xxx';  die;
@@ -242,7 +250,7 @@ class Aphph_Admin
 		{
 			update_option(APHPH_OPTION_VERSION, APHPH_PLUGIN_VERSION);
 			update_option(APHPH_OPTION_PHDATA, $this->default_param);
-			if (!$plugin_option_version || $plugin_option_version < 1.2)
+			if (!$plugin_option_version || version_compare($plugin_option_version, '1.2', '<'))
 			{
 				$msg = 'APH PRISM HIGHLIGHTER v' . APHPH_PLUGIN_VERSION . ' Language added: Dark Plain and Light Plain';
 				$this->admin_notices->add_notice($msg, 'success', false, true);
@@ -346,14 +354,14 @@ class Aphph_Admin
 						<tr>
 							<th>Starting Line Number</th>
 							<td>
-								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[start-number]" value="<?php echo $this->options['start-number'] ?>"/>
+								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[start-number]" value="<?php echo $this->get_option('start-number') ?>"/>
 								<p class="description">Used when "Show line numbers" is checked</p>
 							</td>
 						</tr>
 						<tr>
 							<th>Max Height</th>
 							<td>
-								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[max-height]" value="<?php echo $this->options['max-height'] ?>"/>px
+								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[max-height]" value="<?php echo $this->get_option('max-height') ?>"/>px
 								<p class="description">Set maximum height of code container. Recomended 480px. This is usefull in long code, users don't need to scroll page a lot when they want to continue reading the article</p>
 							</td>
 						</tr>
@@ -365,19 +373,19 @@ class Aphph_Admin
 								echo '<select name="' . APHPH_OPTION . '[add-css]" id="aphph-add-css-option">';
 								foreach ($list as $key => $val)
 								{
-									$selected = $key == $this->options['add-css'] ? ' selected="selected"' : '';
+									$selected = $key == $this->get_option('add-css') ? ' selected="selected"' : '';
 									echo '<option value="'.$key.'"'.$selected.'>'. $val .'</option>';
 								}
 								echo '</select>';
 								
-								$show_add_css = !$this->options['add-css'] ? ' style="display:none"' : '';
+								$show_add_css = !$this->get_option('add-css') ? ' style="display:none"' : '';
 								?>
 								<p class="description">
 									Add css code to the compiled css file. This is useful for example if we want to add responsive style to the code.
 								</p>
-								<div id="aphph-add-css-container"<?=$show_add_css?>>
+								<div id="aphph-add-css-container"<?php echo $show_add_css; ?>>
 									<p>
-										<textarea class="aphph-textarea" id="aphph-add-css-textarea" name="<?php echo APHPH_OPTION ?>[add-css-value]"/><?=$this->options['add-css-value']?></textarea>
+										<textarea class="aphph-textarea" id="aphph-add-css-textarea" name="<?php echo APHPH_OPTION ?>[add-css-value]"/><?php echo esc_textarea($this->get_option('add-css-value', '')); ?></textarea>
 									</p>
 									<p class="description">
 										The container class is aphph-container. <a href="#" id="aphph-css-example-btn">Click here for example of responsive style</a>
@@ -403,7 +411,7 @@ class Aphph_Admin
 						<tr>
 							<th>Add global class</th>
 							<td>
-								<input type="text" name="<?php echo APHPH_OPTION ?>[class]" value="<?php echo $this->options['class']?>"/>
+								<input type="text" name="<?php echo APHPH_OPTION ?>[class]" value="<?php echo $this->get_option('class')?>"/>
 								<p class="description">Add class to each code block container</p>
 							</td>
 						</tr>
@@ -430,12 +438,12 @@ class Aphph_Admin
 	
 	public function option_language_list() {
 	
-		$lang_used = $this->options['lang-used'];
+		$lang_used = (array) $this->get_option('lang-used', array());
 		echo '<div class="aphph-langused-container aphph-clearfix" id="aphph-langused-container">';
 
 		foreach ($lang_used as $lang)
 		{
-			$lang_name = $this->options_phdata['lang-list'][$lang];
+			$lang_name = (isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang);
 			$file_name = 'prism-'.$lang.'.min.js';
 			
 			$msg = '';
@@ -447,8 +455,6 @@ class Aphph_Admin
 			{
 				$msg = '<span class="description">File ' . $file_name . ' not exists</span>';
 			}
-			$checked = in_array($lang_key, $lang_used) ? ' checked="checked"' : '';
-			
 			$id 	= $lang == 'core' ? 'aphph-langused-disabled' : 'aphph-langused-'.$lang;
 			$class 	= $lang == 'core' ? ' aphph-langused-disabled' : '';
 			$link 	= $lang == 'core' ? '<span><i class="aphph-icon-cross"></i></span>' : '<a class="aphph-del-lang" href="#"><i class="aphph-icon-cross"></i></a>';
@@ -504,7 +510,7 @@ class Aphph_Admin
 	
 	public function option_default_language() {
 		
-		$lang_used = $this->options['lang-used'];
+		$lang_used = (array) $this->get_option('lang-used', array());
 		
 		echo '<select name="' . APHPH_OPTION . '[default-lang]" id="opt-aphph-default-lang">';
 		foreach($lang_used as $lang)
@@ -512,8 +518,8 @@ class Aphph_Admin
 			if ($lang == 'core')
 				continue;
 			
-			$selected = $this->options['default-lang'] == $lang ? ' selected="selected"' : '';
-			echo '<option value="'.$lang.'"' . $selected . '>' . $this->options_phdata['lang-list'][$lang] . '</option>';
+			$selected = $this->get_option('default-lang') == $lang ? ' selected="selected"' : '';
+			echo '<option value="'.$lang.'"' . $selected . '>' . (isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang) . '</option>';
 		}
 		echo '</select>
 				<p class="description">Default language in the code editor\'s drop down menu</p>';
@@ -529,7 +535,7 @@ class Aphph_Admin
 		$options = '<select name="' . APHPH_OPTION . '[theme]">';
 		foreach($theme_list as $theme => $theme_name)
 		{
-			$selected = $this->options['theme'] == $theme ? ' selected="selected"' : '';
+			$selected = $this->get_option('theme') == $theme ? ' selected="selected"' : '';
 			$options .= '<option value="'.$theme.'"' . $selected . '>' . $theme_name . '</option>';
 		}
 		$options .= '</select>';
@@ -538,32 +544,31 @@ class Aphph_Admin
 	}
 	
 	public function option_plugin_options() {
-		$options = $this->options['options'];
 		?>
 		<p>
 			<label for="aphph-gutter">
-				<?php $checked = $this->options['gutter'] == 1 ? ' checked="checked"' : ''; ?>
+				<?php $checked = $this->get_option('gutter') == 1 ? ' checked="checked"' : ''; ?>
 				<input type="checkbox" name="<?php echo APHPH_OPTION?>[gutter]" id="aphph-gutter" value="1"<?php echo $checked?>/>
 				Show line numbers
 			</label>
 		</p>
 		<p>
 			<label for="aphph-auto-links">
-				<?php $checked = $this->options['auto-links'] == 1 ? ' checked="checked"' : ''; ?>
+				<?php $checked = $this->get_option('auto-links') == 1 ? ' checked="checked"' : ''; ?>
 				<input type="checkbox" name="<?php echo APHPH_OPTION?>[auto-links]" id="aphph-auto-links" value="1"<?php echo $checked?>/>
 				Make all url links in the code clickable
 			</label>
 		</p>
 		<p>
 			<label for="aphph-show-langtitle">
-				<?php $checked = $this->options['show-lang'] == 1 ? ' checked="checked"' : ''; ?>
+				<?php $checked = $this->get_option('show-lang') == 1 ? ' checked="checked"' : ''; ?>
 				<input type="checkbox" name="<?php echo APHPH_OPTION?>[show-lang]" id="aphph-show-langtitle" value="1"<?php echo $checked?>/>
 				Show language title to each code block container
 			</label>
 		</p>
 		<p>
 			<label for="aphph-show-hiddenchar">
-				<?php $checked = $this->options['show-hidden-char'] == 1 ? ' checked="checked"' : ''; ?>
+				<?php $checked = $this->get_option('show-hidden-char') == 1 ? ' checked="checked"' : ''; ?>
 				<input type="checkbox" name="<?php echo APHPH_OPTION?>[show-hidden-char]" id="aphph-show-hiddenchar" value="1"<?php echo $checked?>/>
 				Show hidden character. Show tabs and line breaks with symbol <a href="http://prismjs.com/plugins/show-invisibles/index.html" target="_blank">demo</a>
 			</label>
@@ -576,13 +581,13 @@ class Aphph_Admin
 		$token = time();
 		$inputs['token'] = $token;
 		
-		if (key_exists('aphph-defaults', $_POST))
+		if (array_key_exists('aphph-defaults', $_POST))
 		{
 			$inputs = $this->data_options;
 		} else {
 			foreach ($this->options as $key => $val)
 			{
-				if (!key_exists($key, $inputs))
+				if (!array_key_exists($key, $inputs))
 				{
 					$inputs[$key] = 0;
 				}
@@ -597,5 +602,3 @@ class Aphph_Admin
 		$obj->build_files();
 	}
 }
-
-?>

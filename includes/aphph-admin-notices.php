@@ -70,4 +70,3 @@ class Aphph_Admin_Notices
 		update_option(APHPH_OPTION_NOTICE, $this->admin_notice);
 	}
 }
-?>
