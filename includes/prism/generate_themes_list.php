@@ -1,4 +1,9 @@
 <?php
+// Developer helper: CLI only, never run from the web.
+if ( PHP_SAPI !== 'cli' ) {
+	http_response_code( 404 );
+	exit;
+}
 $files = scandir('themes');
 
 $list = '';

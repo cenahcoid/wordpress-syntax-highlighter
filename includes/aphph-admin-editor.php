@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 class Aphph_Admin_Editor 
 {
 	private $options;
@@ -52,7 +55,7 @@ class Aphph_Admin_Editor
 	
 	public function add_modal_dialog() 
 	{
-		$lang_list = $this->options['lang-used'];
+		$lang_list = (array) (isset($this->options['lang-used']) ? $this->options['lang-used'] : array());
 		$lang_options = '';
 		
 		foreach ($lang_list as $lang)
@@ -60,9 +63,9 @@ class Aphph_Admin_Editor
 			if ($lang == 'core')
 				continue;
 			
-			$lang_name = $this->options_phdata['lang-list'][$lang];
-			$selected = $lang == $this->options['default-lang'] ? ' selected="selected"' : '';
-			$lang_options .= '<option value="' . $lang . '"' . $selected . '>' . $lang_name . '</option>';
+			$lang_name = isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang;
+			$selected = isset($this->options['default-lang']) && $lang == $this->options['default-lang'] ? ' selected="selected"' : '';
+			$lang_options .= '<option value="' . esc_attr($lang) . '"' . $selected . '>' . esc_html($lang_name) . '</option>';
 		}
 		
 		echo '
@@ -126,7 +129,7 @@ class Aphph_Admin_Editor
 		/* Options, used to change the language dropdown menu to default value, 
 		 * we don,t use global variable, so we use this
 		*/	
-		echo '<span id="aphph-json-user-options" style="display:none">'.json_encode($this->options).'</span>';
+		echo '<span id="aphph-json-user-options" style="display:none">'.esc_html(wp_json_encode($this->options)).'</span>';
 	}
 
 	public function aphph_button() 

@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 // Config for backend and frontend
 define ('APHPH_PLUGIN_VERSION', '1.2');
 

@@ -1,6 +1,6 @@
 # Upgrade plan: WordPress 7.2 support
 
-Status: **audit complete; §2 (PHP 8 fatals) fixed, everything else still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
+Status: **audit complete; §2 (PHP 8 fatals) and §3 (security) fixed, everything else still open.** Nothing here has been run against a real WP 7.2 install. Confirm the exact minimum PHP/MySQL versions and any API changes against the official WordPress 7.2 release notes before relying on this, those details were not verifiable when this was written.
 
 Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, front-end highlighting. Out of scope: block editor.
 
@@ -17,14 +17,17 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 - Corrections to the first audit: `$list` in the Additional CSS select **is** defined; `<?=` is not a PHP 8 error (changed anyway); `Aphph_Admin::build_files()` **does exist** (wrapper around `Aphph_Build`). The `updated_option` rebuild-on-any-option problem is real, see §4.
 - Still open from this section: `ABSPATH` guards (do with §3), and the `@` suppressions in `aphph-build.php` (`@$options[...]`) are harmless but can be cleaned up.
 
-## 3. Security hardening (required for a modern review)
-- [ ] `ajax_dismiss_notice`: `$_POST['nonce']`/`['msg']` unsanitized and unchecked for existence; add `isset`, `wp_unslash`, `sanitize_text_field`, `current_user_can('manage_options')`, `check_ajax_referer`.
-- [ ] `submit_validation` (settings sanitize callback): validate every field (whitelist `lang-used` against known languages and `theme` against known themes, `absint` for numbers). `add-css-value` is written verbatim into a public CSS file; sanitize (`wp_strip_all_tags`) and restrict to `manage_options`.
-- [ ] Escape all output: `esc_attr`, `esc_html`, `esc_url`, `wp_json_encode` (the `#aphph-json-user-options` span uses raw `json_encode` into HTML).
-- [ ] `comment_text` filter rewrites `<pre>` from commenters; confirm the commenter's `class` attribute can only inject allowed tokens (whitelist `lang` values to loaded languages) and survives `wp_kses`.
-- [ ] Quicktag dialog: `title` attribute is concatenated without escaping (`aphph-admin-editor.js`).
-- [ ] `mkdir($build_path, 0777)` → `wp_mkdir_p()`; use the `WP_Filesystem`/`file_put_contents` with error checks; add `index.php` guard.
-- [ ] Add `if ( ! defined( 'ABSPATH' ) ) exit;` to every PHP file.
+## 3. Security hardening: DONE except one open verification (checked with `php -l` and stubbed tests on PHP 8.4; not yet run inside WordPress)
+- [x] `ajax_dismiss_notice`: `check_ajax_referer`, `manage_options` capability check, `isset` + `wp_unslash` + `sanitize_text_field`; removed the pointless unauthenticated `wp_ajax_nopriv_` registration.
+- [x] `submit_validation`: rewritten as a whitelist. `lang-used` must be known languages (core always first, unique), `theme` must be a known theme, `default-lang` must be a used non-core language, numbers via `absint`, flags are 0/1, `class` limited to `[A-Za-z0-9_- ]`, `add-css-value` passed through `wp_strip_all_tags`. "Restore to Defaults" still works. Requires `manage_options`.
+- [x] Output escaping in the settings page and the editor dialog (`esc_attr`, `esc_html`, `esc_textarea`); the options JSON in the hidden `#aphph-json-user-options` span now uses `esc_html( wp_json_encode() )` (it was raw `json_encode`, so a `</span>` in the saved CSS could break out of the span). The JS reads it with `.text()`, so behavior is unchanged.
+- [x] Front end: `lang:`/`class:` values limited to `[A-Za-z0-9_-]`, `mark:` to digits, commas and dashes, `start:` through `absint`; final class string goes through `esc_attr`; build token through `absint`.
+- [x] Notices: output through `wp_kses_post`.
+- [x] Build: `wp_mkdir_p()` instead of `mkdir(…, 0777)`, language ids and theme name must match `^[a-z0-9-]+$` before being used in file paths, token is digits only, an `index.php` guard file is written into `uploads/aphph/`.
+- [x] `ABSPATH` guard in every plugin PHP file; the two Prism generator scripts (`includes/prism/generate_*.php`, which write files and were web-reachable) now exit unless run from the CLI. `uninstall.php` already checks `WP_UNINSTALL_PLUGIN`.
+- [x] Quicktag dialog: `title` attribute is HTML-escaped (the field does not currently exist in the dialog, so this is defense in depth).
+- [ ] **Still to verify in a real site:** the front-end rewrite keeps every other attribute of the original `<pre>` tag untouched (by design). Confirm that comments from low-privilege users are stripped by WordPress's `wp_kses` (including the `class` attribute, which would mean commenters can't trigger highlighting at all) so no `on*` attributes can arrive. If that doesn't hold, rebuild the `<pre>` tag from a whitelist instead of reusing the original.
+- Known remaining: `add-css-value` is only tag-stripped, not CSS-parsed; it is written to a public `.css` file by an administrator (`manage_options`), which is acceptable but worth documenting.
 
 ## 4. WordPress API modernisation
 - [ ] `APHPH_PLUGIN_PATH/URL` built from `WP_PLUGIN_DIR` + hard-coded folder name → use `plugin_dir_path(__FILE__)` / `plugin_dir_url(__FILE__)` (breaks if the folder is renamed or the plugin is a symlink/mu-plugin).
@@ -68,6 +71,6 @@ Scope: classic theme, plain-text post editor (Quicktags), admin comment editor, 
 8. `php -l` on all files; run PHPCS with `WordPress` + `PHPCompatibilityWP` rulesets; Plugin Check plugin.
 
 ## Suggested order
-1. ~~Section 2 (fatals)~~ done, 2. Section 3 (security), 3. Section 6 (editor bugs), 4. Section 4/5, 5. metadata + tests.
+1. ~~Section 2 (fatals)~~ done, 2. ~~Section 3 (security)~~ done, 3. Section 6 (editor bugs), 4. Section 4/5, 5. metadata + tests.
 
 Do these as small commits, one section per commit.

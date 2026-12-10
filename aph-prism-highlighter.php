@@ -7,6 +7,10 @@
  * Author URI: http://www.webdevzoom.com
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
+
 require_once __DIR__ . '/includes/aphph-config.php';
 
 if (is_admin())

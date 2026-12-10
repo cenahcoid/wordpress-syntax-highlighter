@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 class Aphph_Admin
 {
 	/**
@@ -188,7 +191,6 @@ class Aphph_Admin
 		add_action( 'plugins_loaded', array($this, 'check_update') );
 		
 		// AJAX
-		add_action( 'wp_ajax_nopriv_aphph-dismiss-notice' , array( $this , 'ajax_no_priv' ) );
 		add_action( 'wp_ajax_aphph-dismiss-notice', array($this, 'ajax_dismiss_notice') );
     }
 	
@@ -200,27 +202,19 @@ class Aphph_Admin
 		return is_array($this->options) && array_key_exists($key, $this->options) ? $this->options[$key] : $default;
 	}
 	
-	public function ajax_no_priv()
-	{
-		// echo 'xxx';  die;
-		
-	}
-	
 	// When the close button is clicked 
 	public function ajax_dismiss_notice()
 	{
-		$check = wp_verify_nonce($_POST['nonce'], 'aphph-admin-all');
-		if ($check)
-		{
-			
-			$this->admin_notices->delete_notice($_POST['msg']);
-		}
-		wp_send_json_success(
-			array(
-				'msg' => 'success',
-				'check' => $check
-			)
-		);
+		check_ajax_referer('aphph-admin-all', 'nonce');
+		
+		if (!current_user_can('manage_options'))
+			wp_send_json_error(null, 403);
+		
+		$msg = isset($_POST['msg']) ? sanitize_text_field(wp_unslash($_POST['msg'])) : '';
+		if ($msg !== '')
+			$this->admin_notices->delete_notice($msg);
+		
+		wp_send_json_success();
 	}
 	
 	public function page_init()
@@ -354,14 +348,14 @@ class Aphph_Admin
 						<tr>
 							<th>Starting Line Number</th>
 							<td>
-								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[start-number]" value="<?php echo $this->get_option('start-number') ?>"/>
+								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[start-number]" value="<?php echo esc_attr($this->get_option('start-number', 1)) ?>"/>
 								<p class="description">Used when "Show line numbers" is checked</p>
 							</td>
 						</tr>
 						<tr>
 							<th>Max Height</th>
 							<td>
-								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[max-height]" value="<?php echo $this->get_option('max-height') ?>"/>px
+								<input type="text" class="small-text" name="<?php echo APHPH_OPTION ?>[max-height]" value="<?php echo esc_attr($this->get_option('max-height', '')) ?>"/>px
 								<p class="description">Set maximum height of code container. Recomended 480px. This is usefull in long code, users don't need to scroll page a lot when they want to continue reading the article</p>
 							</td>
 						</tr>
@@ -374,7 +368,7 @@ class Aphph_Admin
 								foreach ($list as $key => $val)
 								{
 									$selected = $key == $this->get_option('add-css') ? ' selected="selected"' : '';
-									echo '<option value="'.$key.'"'.$selected.'>'. $val .'</option>';
+									echo '<option value="'.esc_attr($key).'"'.$selected.'>'. esc_html($val) .'</option>';
 								}
 								echo '</select>';
 								
@@ -411,7 +405,7 @@ class Aphph_Admin
 						<tr>
 							<th>Add global class</th>
 							<td>
-								<input type="text" name="<?php echo APHPH_OPTION ?>[class]" value="<?php echo $this->get_option('class')?>"/>
+								<input type="text" name="<?php echo APHPH_OPTION ?>[class]" value="<?php echo esc_attr($this->get_option('class', ''))?>"/>
 								<p class="description">Add class to each code block container</p>
 							</td>
 						</tr>
@@ -459,9 +453,9 @@ class Aphph_Admin
 			$class 	= $lang == 'core' ? ' aphph-langused-disabled' : '';
 			$link 	= $lang == 'core' ? '<span><i class="aphph-icon-cross"></i></span>' : '<a class="aphph-del-lang" href="#"><i class="aphph-icon-cross"></i></a>';
 			echo '
-				<div class="aphph-langused-item'.$class.'" id="'.$id.'">
-					<input type="hidden" name="'.APHPH_OPTION.'[lang-used][]" value="'.$lang.'"/>
-					'.$lang_name. $link .'
+				<div class="aphph-langused-item'.$class.'" id="'.esc_attr($id).'">
+					<input type="hidden" name="'.APHPH_OPTION.'[lang-used][]" value="'.esc_attr($lang).'"/>
+					'.esc_html($lang_name). $link .'
 				</div>' . $msg;
 		}
 		echo '</div>
@@ -496,9 +490,9 @@ class Aphph_Admin
 			}
 			$checked = in_array($lang_key, $lang_used) ? ' checked="checked"' : '';
 			echo '
-				<label for="aphph-langlist-'.$lang_key.'">
-					<input  class="aphph-langlist-item" type="checkbox" name="'.$lang_key.'" id="aphph-langlist-'.$lang_key.'" value="'.$lang_key.'"'. $checked .'/>
-					'.$lang_name.'
+				<label for="aphph-langlist-'.esc_attr($lang_key).'">
+					<input  class="aphph-langlist-item" type="checkbox" name="'.esc_attr($lang_key).'" id="aphph-langlist-'.esc_attr($lang_key).'" value="'.esc_attr($lang_key).'"'. $checked .'/>
+					'.esc_html($lang_name).'
 				</label>' . $msg;
 		}
 		
@@ -519,13 +513,13 @@ class Aphph_Admin
 				continue;
 			
 			$selected = $this->get_option('default-lang') == $lang ? ' selected="selected"' : '';
-			echo '<option value="'.$lang.'"' . $selected . '>' . (isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang) . '</option>';
+			echo '<option value="'.esc_attr($lang).'"' . $selected . '>' . esc_html(isset($this->options_phdata['lang-list'][$lang]) ? $this->options_phdata['lang-list'][$lang] : $lang) . '</option>';
 		}
 		echo '</select>
 				<p class="description">Default language in the code editor\'s drop down menu</p>';
 		
 		// Other list of language, hidden, displayed when the language pack changed;
-		echo '<span id="aphph-json-user-options" style="display:none">'.json_encode($this->options).'</span>';
+		echo '<span id="aphph-json-user-options" style="display:none">'.esc_html(wp_json_encode($this->options)).'</span>';
 	}
 	
 	public function option_theme_list() {
@@ -536,7 +530,7 @@ class Aphph_Admin
 		foreach($theme_list as $theme => $theme_name)
 		{
 			$selected = $this->get_option('theme') == $theme ? ' selected="selected"' : '';
-			$options .= '<option value="'.$theme.'"' . $selected . '>' . $theme_name . '</option>';
+			$options .= '<option value="'.esc_attr($theme).'"' . $selected . '>' . esc_html($theme_name) . '</option>';
 		}
 		$options .= '</select>';
 		
@@ -578,22 +572,63 @@ class Aphph_Admin
 	
 	public function submit_validation($inputs)
 	{
-		$token = time();
-		$inputs['token'] = $token;
+		// Settings API only calls this from options.php, but never trust the caller.
+		if (!current_user_can('manage_options'))
+			return $this->options;
 		
 		if (array_key_exists('aphph-defaults', $_POST))
 		{
-			$inputs = $this->data_options;
-		} else {
-			foreach ($this->options as $key => $val)
-			{
-				if (!array_key_exists($key, $inputs))
-				{
-					$inputs[$key] = 0;
-				}
-			}
+			$defaults = $this->data_options;
+			$defaults['token'] = time();
+			return $defaults;
 		}
-		return $inputs;
+		
+		$inputs = is_array($inputs) ? $inputs : array();
+		$known_langs = array_keys($this->default_param['lang-list']);
+		$known_themes = array_keys($this->default_param['themes']);
+		
+		// Languages: whitelist, unique, 'core' always first
+		$used = array('core');
+		foreach ((array) (isset($inputs['lang-used']) ? $inputs['lang-used'] : array()) as $lang)
+		{
+			if (is_string($lang) && in_array($lang, $known_langs, true) && !in_array($lang, $used, true))
+				$used[] = $lang;
+		}
+		
+		$default_lang = isset($inputs['default-lang']) ? $inputs['default-lang'] : '';
+		if (!is_string($default_lang) || $default_lang === 'core' || !in_array($default_lang, $used, true))
+			$default_lang = isset($used[1]) ? $used[1] : '';
+		
+		$theme = isset($inputs['theme']) && is_string($inputs['theme']) ? $inputs['theme'] : '';
+		if (!in_array($theme, $known_themes, true))
+			$theme = 'default';
+		
+		$start = isset($inputs['start-number']) ? absint($inputs['start-number']) : 1;
+		
+		$class = isset($inputs['class']) && is_string($inputs['class']) ? $inputs['class'] : '';
+		$class = trim(preg_replace('/[^A-Za-z0-9_\- ]/', '', $class));
+		
+		$flag = function ($key) use ($inputs) {
+			return empty($inputs[$key]) ? 0 : 1;
+		};
+		
+		$add_css_value = isset($inputs['add-css-value']) && is_string($inputs['add-css-value']) ? $inputs['add-css-value'] : '';
+		
+		return array(
+			'lang-used'        => $used,
+			'default-lang'     => $default_lang,
+			'theme'            => $theme,
+			'add-css'          => $flag('add-css'),
+			'add-css-value'    => wp_strip_all_tags($add_css_value, false),
+			'gutter'           => $flag('gutter'),
+			'start-number'     => $start ? $start : 1,
+			'auto-links'       => $flag('auto-links'),
+			'show-lang'        => $flag('show-lang'),
+			'show-hidden-char' => $flag('show-hidden-char'),
+			'max-height'       => isset($inputs['max-height']) ? absint($inputs['max-height']) : 0,
+			'class'            => $class,
+			'token'            => time(),
+		);
 	}
 	
 	public function build_files()

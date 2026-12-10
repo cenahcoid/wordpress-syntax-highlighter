@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 
 class Aphph_Front 
 {
@@ -66,8 +69,8 @@ class Aphph_Front
 			$upload_dir = wp_upload_dir();
 			$path = $upload_dir['basedir'] . APHPH_DS . 'aphph';
 			
-			$css_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . $this->options['token'] . '.css';
-			$js_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . $this->options['token'] . '.js';
+			$css_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.css';
+			$js_path = $upload_dir['basedir'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.js';
 			
 			if (!file_exists($css_path) || !file_exists($js_path))
 			{
@@ -86,8 +89,8 @@ class Aphph_Front
 				// $obj->build_files();
 			// }
 			
-			wp_enqueue_script( 'aphsh-prism-js',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . $this->options['token'] . '.js' );
-			wp_enqueue_style( 'aphsh-prism-css',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . $this->options['token'] . '.css' );
+			wp_enqueue_script( 'aphsh-prism-js',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.js' );
+			wp_enqueue_style( 'aphsh-prism-css',  $upload_dir['baseurl'] . '/aphph/aphph-prism-' . absint($this->options['token']) . '.css' );
 		}
 	}
 	
@@ -163,6 +166,14 @@ class Aphph_Front
 				$param = trim($split[0]);
 				$value = isset($split[1]) ? trim($split[1]) : '';
 				
+				// Values end up in HTML attributes: keep only the characters each token legitimately needs
+				if ($param == 'lang' || $param == 'class')
+					$value = preg_replace('/[^A-Za-z0-9_\-]/', '', $value);
+				elseif ($param == 'mark')
+					$value = preg_replace('/[^0-9,\-]/', '', $value);
+				elseif ($param == 'start')
+					$value = (string) absint($value);
+				
 								
 				// language
 				if ($param == 'lang') {
@@ -183,7 +194,8 @@ class Aphph_Front
 				// class-name
 				elseif ($param == 'class')
 				{
-					$pretag_class['add'] = $value;
+					if ($value !== '')
+						$pretag_class['add'] = $value;
 				}
 				
 				// gutter
@@ -228,7 +240,7 @@ class Aphph_Front
 			
 			// Add class attribute
 			if ($pretag_class) {
-				$new_class = implode(' ', $pretag_class);
+				$new_class = esc_attr(implode(' ', $pretag_class));
 				$new_pre_tag = preg_replace('/' . preg_quote($attr_class[1], '/') . '/', addcslashes($new_class, '\\$'), $new_pre_tag, 1);
 			} else {
 				// Remove class attribute

@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 
 class Aphph_Build {
 	public function build_files() 
@@ -7,12 +10,18 @@ class Aphph_Build {
 		$upload_dir = wp_upload_dir();
 		$build_path = $upload_dir['basedir'] . APHPH_DS . 'aphph';
 		
-		if (!file_exists($build_path)) {
-			mkdir($build_path, 0777);
+		if (!wp_mkdir_p($build_path)) {
+			return;
 		}
 		
 		$options = get_option(APHPH_OPTION);
-		$token = $options['token'];
+		if (!is_array($options)) {
+			return;
+		}
+		$token = isset($options['token']) ? preg_replace('/\D/', '', (string) $options['token']) : '';
+		if ($token === '') {
+			$token = (string) time();
+		}
 		
 		// Build prism with selected lang
 		$path = APHPH_PLUGIN_PATH . APHPH_DS . 'includes' . APHPH_DS . 'prism' . APHPH_DS;
@@ -22,6 +31,10 @@ class Aphph_Build {
 		$addcss = '';
 		foreach ((array) (isset($options['lang-used']) ? $options['lang-used'] : array()) as $lang) 
 		{
+			// Only plain language ids, never path fragments
+			if (!is_string($lang) || !preg_match('/^[a-z0-9\-]+$/', $lang))
+				continue;
+			
 			$jsfile = $path . 'components' . APHPH_DS . 'prism-'.$lang.'.min.js';
 			if (file_exists($jsfile)) {
 				$scripts .= file_get_contents($jsfile) . ';';
@@ -101,11 +114,15 @@ pre.aphph-adddarkplain {
 		/* Cleanup the build directory */
 		$files = scandir($build_path);
 		foreach ($files as $file) {
-			if ($file == '.' || $file == '..')
+			if ($file == '.' || $file == '..' || $file == 'index.php')
 				continue;
 			unlink ($build_path . APHPH_DS . $file);
 		}
 
+		if (!file_exists($build_path . APHPH_DS . 'index.php')) {
+			file_put_contents($build_path . APHPH_DS . 'index.php', "<?php\n// Silence is golden.\n");
+		}
+		
 		// We build with time() to make sure the client browser use our lastest build
 		file_put_contents($build_path . APHPH_DS . 'aphph-prism-' . $token . '.js', $scripts);
 		
@@ -114,7 +131,8 @@ pre.aphph-adddarkplain {
 		*/
 		
 		// Get theme css
-		$theme_name = $options['theme'] == 'default' ? '' : '-'.$options['theme'];
+		$theme = isset($options['theme']) && is_string($options['theme']) && preg_match('/^[a-z0-9\-]+$/', $options['theme']) ? $options['theme'] : 'default';
+		$theme_name = $theme == 'default' ? '' : '-'.$theme;
 		$prism_css = file_get_contents($path . 'themes' . APHPH_DS . 'prism' . $theme_name. '.css');
 		
 		// Get plugins css

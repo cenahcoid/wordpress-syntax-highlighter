@@ -1,4 +1,7 @@
 <?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Direct access not allowed.
+}
 class Aphph_Admin_Notices
 {
 	public $admin_notice;
@@ -44,7 +47,7 @@ class Aphph_Admin_Notices
 			$dismissible = $notice['dismissible'] ? ' is-dismissible' : '';
 			$always_display = !$notice['display_once'] ? ' aphph-always-display-notice' : '';
 			echo '<div class="notice notice-' . $notice['type'] . $dismissible. $always_display . '">
-					<p>' . $notice['msg'] . '</p>
+					<p>' . wp_kses_post($notice['msg']) . '</p>
 				</div>';
 					
 			if ($notice['display_once'])

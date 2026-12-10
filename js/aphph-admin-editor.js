@@ -83,7 +83,7 @@
 					// Title
 					title = $('#aphph-title').val(),
 					
-					attr_title = title ? ' title="' + title + '"' : '';
+					attr_title = title ? ' title="' + $('<div/>').text(title).html().replace(/"/g, '&quot;') + '"' : '';
 					
 					// Class name
 					class_name = new_language + data_highlight_line + html_script + class_line_number + add_class_name;
